@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SciVerse | เรียนวิทย์ได้ทุกที่ ทุกเวลา</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="home">
+
+<nav class="nav" id="nav">
+  <a href="index.html" class="logo"><span class="logo-mark">⚛</span>SciVerse</a>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="index.html" data-nav="home">หน้าแรก</a></li>
+    <li><a href="lessons.html" data-nav="lessons">บทเรียน</a></li>
+    <li><a href="simulations.html" data-nav="sims">จำลอง</a></li>
+    <li><a href="lab.html" data-nav="lab">แล็บ</a></li>
+    <li><a href="exam.html" data-nav="exam">แนวข้อสอบ</a></li>
+    <li><a href="media.html" data-nav="media">สื่อ</a></li>
+    <li><a href="developer.html" data-nav="developer">ผู้พัฒนา</a></li>
+  </ul>
+  <a href="lessons.html" class="nav-cta">เริ่มเรียน <span>↗</span></a>
+  <button class="burger" id="burger" aria-label="เมนู"><span></span><span></span><span></span></button>
+</nav>
+
+<header class="hero">
+  <div class="hero-bgword">SCIENCE</div>
+  <svg class="spark spark-star" viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z"/></svg>
+  <svg class="spark spark-sun" viewBox="0 0 60 60"><circle cx="30" cy="30" r="9" fill="#ffd84d"/><circle cx="30" cy="30" r="21" fill="none" stroke="#ffd84d" stroke-width="12" stroke-dasharray="1.6 3"/></svg>
+
+  <div class="hero-inner">
+    <span class="pill-badge">🎓 เรียนตามหลักสูตร สสวท. ม.4–6</span>
+    <h1 class="hero-title">
+      <svg class="doodle" viewBox="0 0 110 90" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round">
+        <path d="M8 72 L40 63"/><path d="M12 40 L42 56"/><path d="M36 18 L50 50"/>
+        <path d="M50 48 C55 20 75 10 85 18 C95 26 80 34 78 26 C76 16 92 8 104 14"/>
+      </svg>
+      เรียนวิทย์ได้ทุกที่ ทุกเวลา<br>เข้าใจจริงทุกสูตร
+    </h1>
+    <p class="hero-sub">ฟิสิกส์ · เคมี · ชีววิทยา ครบจบที่เดียว มีตัวอย่าง โจทย์ แนวข้อสอบ การจำลอง แล็บเสมือนจริง และระบบลองแทนค่าตัวแปร</p>
+    <form class="search" id="searchForm" autocomplete="off">
+      <div class="search-box">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="searchInput" placeholder="ค้นหาบทเรียน เช่น โมล, แรง, พันธุกรรม...">
+        <button type="submit">ค้นหา</button>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </form>
+  </div>
+
+  <div class="hero-stage">
+    <div class="rings"><span style="--w:min(1000px,170vw)"></span><span style="--w:min(720px,125vw)"></span><span style="--w:min(460px,85vw)"></span></div>
+    <div class="hero-figure">
+      <img class="hero-person" src="images/student.png" alt="นักเรียน"
+           onerror="this.remove();document.getElementById('heroFallback').classList.add('show')">
+      <div class="hero-fallback" id="heroFallback">
+        <div class="orb"></div>
+        <div class="atom"><div class="nucleus"></div><div class="orbit o1"><i></i></div><div class="orbit o2"><i></i></div><div class="orbit o3"><i></i></div></div>
+        <span class="chip c1">🧪</span><span class="chip c2">🧬</span><span class="chip c3">🔭</span>
+      </div>
+    </div>
+    <div class="float-card fc-left">
+      <b id="stLessons">0</b> <span class="fc-unit">บทเรียน</span>
+      <div class="chips-row"><i style="--c:#2f80ed">ฟิสิกส์</i><i style="--c:#8b5cf6">เคมี</i><i style="--c:#16a34a">ชีวะ</i></div>
+      <p>อ้างอิงหลักสูตร สสวท. พร้อมตัวอย่างและภาพประกอบ</p>
+    </div>
+    <div class="float-card fc-right">
+      <div class="avatars"><span style="background:#dbeafe">⚛️</span><span style="background:#ede9fe">🧪</span><span style="background:#dcfce7">🧬</span><span style="background:#fef3c7">🎯</span></div>
+      <b id="stQuiz">0</b>
+      <p>โจทย์ฝึกและแนวข้อสอบ A-Level พร้อมเฉลยละเอียด</p>
+    </div>
+  </div>
+</header>
+
+<section class="section">
+  <div class="sec-head reveal">
+    <span class="eyebrow">เลือกวิชา</span>
+    <h2>เริ่มจากวิชาที่<span class="hl">ชอบ</span></h2>
+    <p>แต่ละบทมีเนื้อหา ตัวอย่าง ทดลองแทนค่า และโจทย์ฝึกทำ</p>
+  </div>
+  <div class="subject-grid" id="subjectGrid"></div>
+</section>
+
+<div class="band">
+  <section class="section">
+    <div class="sec-head reveal">
+      <span class="eyebrow">ฟีเจอร์</span>
+      <h2>ทุกอย่างที่ต้องใช้ <span class="hl">ในที่เดียว</span></h2>
+    </div>
+    <div class="feature-grid">
+      <a href="lessons.html" class="feature reveal" style="--d:0s"><span class="f-ico">📖</span><h3>บทเรียนสรุป</h3><p>เนื้อหากระชับตามหลักสูตร พร้อมภาพประกอบเคลื่อนไหว</p><span class="more">ไปที่บทเรียน →</span></a>
+      <a href="lessons.html?id=kinematics&amp;tab=play" class="feature reveal" style="--d:.08s"><span class="f-ico">🎛️</span><h3>ทดลองแทนค่า</h3><p>เลื่อนค่าตัวแปร เห็นการแทนค่าทีละบรรทัด กราฟ และคำอธิบายทันที</p><span class="more">ลองเลย →</span></a>
+      <a href="simulations.html" class="feature reveal" style="--d:.16s"><span class="f-ico">🎯</span><h3>ห้องจำลอง</h3><p>โพรเจกไทล์ แก๊สในภาชนะ และตารางพันเนตต์</p><span class="more">เปิดห้องจำลอง →</span></a>
+      <a href="lab.html" class="feature reveal" style="--d:.24s"><span class="f-ico">🧪</span><h3>แล็บเสมือนจริง</h3><p>ไทเทรตกรด-เบส และหาค่า g ด้วยลูกตุ้มอย่างง่าย</p><span class="more">เข้าแล็บ →</span></a>
+      <a href="exam.html" class="feature reveal" style="--d:.32s"><span class="f-ico">📝</span><h3>แนวข้อสอบ</h3><p>สุ่มชุดข้อสอบ จับเวลา ตรวจคะแนน พร้อมเฉลย</p><span class="more">ทำข้อสอบ →</span></a>
+      <a href="media.html" class="feature reveal" style="--d:.4s"><span class="f-ico">🎬</span><h3>สื่อประกอบ</h3><p>สื่อจำลอง PhET ภาษาไทย และคลังความรู้ สสวท.</p><span class="more">ดูสื่อ →</span></a>
+    </div>
+  </section>
+</div>
+
+<section class="section">
+  <div class="cta reveal">
+    <svg class="spark cta-star" viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z"/></svg>
+    <div><h2>พร้อมวัดความรู้หรือยัง?</h2><p>ลองทำแนวข้อสอบแบบจับเวลา แล้วดูว่าต้องทบทวนวิชาไหนเพิ่ม</p></div>
+    <a class="btn btn-white" href="exam.html">ทำแนวข้อสอบ ↗</a>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <a href="index.html" class="logo"><span class="logo-mark">⚛</span>SciVerse</a>
+    <p>เนื้อหาสรุปอ้างอิงตามหลักสูตรรายวิชาเพิ่มเติม สสวท. ควรศึกษาร่วมกับหนังสือเรียนฉบับจริง</p>
+    <div class="footer-links">
+      <a href="https://www.ipst.ac.th" target="_blank" rel="noopener">สสวท.</a>
+      <a href="https://www.scimath.org" target="_blank" rel="noopener">SciMath</a>
+      <a href="https://phet.colorado.edu/th/" target="_blank" rel="noopener">PhET</a>
+    </div>
+  </div>
+  <p class="copy">© SciVerse</p>
+</footer>
+
+<script src="data.js"></script>
+<script src="physics-curriculum.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,2205 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>คลื่น · สื่อจำลองฟิสิกส์ ม.ปลาย</title>
+<style>
+  :root {
+    --bg: #070c16;
+    --panel: #10192b;
+    --panel-2: #0c1424;
+    --line: #26344c;
+    --text: #e7eef8;
+    --muted: #93a4bd;
+    --cyan: #3ee0d0;
+    --amber: #ffc857;
+    --pink: #ff6b9a;
+    --violet: #a99bff;
+    --green: #86f0b0;
+    --danger: #ff8b7a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
+  body {
+    font-family: "Leelawadee UI", Tahoma, "Segoe UI", sans-serif;
+    font-size: 14px;
+  }
+  button, input { font-family: inherit; }
+  button:disabled { opacity: 0.38; cursor: not-allowed; }
+  .topbar h1 { margin: 0; font-size: 18px; letter-spacing: 0.02em; }
+  .topbar h1 span { color: var(--cyan); }
+  .topbar p { margin: 1px 0 0; color: var(--muted); font-size: 12px; }
+  .badge {
+    border: 1px solid var(--line); color: var(--muted); border-radius: 999px;
+    padding: 6px 10px; font-size: 12px; white-space: nowrap;
+  }
+  .stage { position: relative; height: 100vh; overflow: hidden; background: #071018; }
+  .topbar {
+    position: absolute; z-index: 4; top: 14px; left: 50%; transform: translateX(-50%);
+    width: max-content; max-width: calc(100vw - 32px);
+    display: flex; align-items: center; gap: 16px;
+    padding: 8px 14px 8px 16px; border: 1px solid var(--line); border-radius: 16px;
+    background: rgba(10, 18, 32, 0.78); backdrop-filter: blur(12px);
+    pointer-events: none;
+  }
+  .dock {
+    position: absolute; left: 14px; right: 14px; bottom: 14px;
+    display: flex; align-items: flex-end; gap: 10px; pointer-events: none;
+  }
+  .readout { flex: 1; min-width: 0; }
+  .fab {
+    position: relative; z-index: 9; pointer-events: auto;
+    flex: 0 0 auto; height: 52px; padding: 0 18px; border: 0; border-radius: 16px; cursor: pointer;
+    color: #062028; background: var(--cyan); font-weight: 700; font-size: 15px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  }
+  .fab.alt { background: var(--amber); color: #2a1c04; }
+  .fab.on { transform: translateY(-2px); box-shadow: 0 0 0 3px rgba(255,255,255,0.28), 0 12px 28px rgba(0,0,0,.4); }
+  .scrim {
+    position: absolute; inset: 0; z-index: 7; background: rgba(4, 8, 16, 0.28);
+  }
+  .scrim[hidden] { display: none; }
+  .sheet {
+    position: absolute; z-index: 8; bottom: 78px; width: min(400px, calc(100vw - 28px));
+    max-height: min(74vh, 760px); overflow: auto; padding: 14px 14px 18px;
+    background: rgba(12, 20, 36, 0.96); backdrop-filter: blur(16px);
+    border: 1px solid var(--line); border-radius: 18px;
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.48);
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transform: translateY(18px) scale(0.94);
+    transition: transform .32s cubic-bezier(.16, 1.4, .3, 1), opacity .2s ease, visibility .32s;
+  }
+  .sheet-left { left: 14px; transform-origin: bottom left; }
+  .sheet-right { right: 14px; transform-origin: bottom right; }
+  .sheet.open {
+    opacity: 1; visibility: visible; pointer-events: auto;
+    transform: translateY(0) scale(1);
+  }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .sheet-head h2 { margin: 0; color: var(--text); font-size: 16px; letter-spacing: 0; }
+  .sheet-x {
+    background: transparent; color: var(--muted); border: 1px solid var(--line);
+    border-radius: 999px; padding: 4px 10px; cursor: pointer;
+  }
+  h2 { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 650; letter-spacing: 0.04em; }
+  .modes { display: grid; gap: 6px; margin-bottom: 12px; }
+  .modes button, .transport button, .speeds button, .seg button {
+    background: var(--panel); color: var(--text); border: 1px solid var(--line);
+    border-radius: 10px; cursor: pointer;
+  }
+  .modes button {
+    text-align: left; padding: 8px 10px; line-height: 1.25;
+  }
+  .modes button small { display: block; color: var(--cyan); font-size: 11px; }
+  .modes button.on, .speeds button.on, .seg button.on {
+    border-color: var(--cyan); background: #12343a; box-shadow: inset 3px 0 0 var(--cyan);
+  }
+  .transport, .speeds, .seg { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .transport button, .speeds button, .seg button { padding: 7px 10px; }
+  .transport button:hover, .modes button:hover, .seg button:hover, .speeds button:hover {
+    border-color: #3d5678;
+  }
+  .switch {
+    display: flex; gap: 8px; align-items: flex-start; margin: 6px 0 8px;
+    color: var(--text); font-size: 13px;
+  }
+  .grp { margin: 8px 0 12px; padding-top: 4px; border-top: 1px solid #1c2940; }
+  .slider { display: block; margin: 8px 0; }
+  .slider-top, .row { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .slider-top span, .row span { color: var(--muted); }
+  .slider-top b, .row b { color: var(--amber); font-weight: 650; }
+  input[type="range"] { width: 100%; accent-color: var(--cyan); margin-top: 4px; }
+  .hint { color: var(--muted); font-size: 12px; margin: -4px 0 8px; line-height: 1.45; }
+  .keys { color: #6e819b; font-size: 12px; line-height: 1.45; margin-top: 8px; }
+  .sim-wrap { position: absolute; inset: 0; }
+  #sim, #graph { width: 100%; display: block; }
+  #sim { height: 100%; background: #071018; }
+  #graph { height: 220px; background: #070d16; border-radius: 12px; border: 1px solid var(--line); }
+  .sim-tag {
+    position: absolute; left: 14px; top: 14px; background: rgba(8, 16, 30, 0.78);
+    border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 12px; color: var(--cyan);
+    pointer-events: none;
+  }
+  .metrics {
+    display: flex; gap: 8px; overflow-x: auto; padding: 0 0 8px;
+    scrollbar-width: none;
+  }
+  .metrics::-webkit-scrollbar { display: none; }
+  .card {
+    flex: 0 0 auto; min-width: 104px;
+    background: rgba(8, 16, 30, 0.82); border: 1px solid var(--line); border-radius: 12px; padding: 7px 10px;
+    backdrop-filter: blur(10px);
+  }
+  .card span, .card small { display: block; color: var(--muted); font-size: 11px; }
+  .card b { font-size: 16px; font-variant-numeric: tabular-nums; }
+  .card.hot b { color: var(--pink); }
+  .card.cold b { color: #8eb6ff; }
+  .card.warn b { color: var(--amber); }
+  .equation {
+    margin: 0; background: rgba(8, 16, 30, 0.82); border: 1px solid var(--line);
+    border-radius: 12px; padding: 8px 12px; line-height: 1.45;
+    backdrop-filter: blur(10px); max-height: 4.8em; overflow: auto;
+  }
+  .equation .sym { color: #d7fff8; }
+  .equation .sub { color: var(--amber); font-variant-numeric: tabular-nums; }
+  .sheet section { margin-bottom: 14px; }
+  .note { color: var(--muted); font-size: 12.5px; line-height: 1.5; margin: 6px 0; }
+  .warnbox {
+    background: #2a2112; border: 1px solid #6a5420; border-radius: 12px; padding: 10px 12px;
+    line-height: 1.55;
+  }
+  .warnbox b { color: var(--amber); }
+  #selftest { display: none; }
+  @media (max-width: 760px) {
+    .dock { flex-wrap: wrap; }
+    .readout { order: -1; flex: 1 1 100%; }
+    .fab { flex: 1; }
+    .sheet, .sheet-right { left: 10px; right: 10px; width: auto; bottom: 128px; }
+    .topbar p { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="sim-wrap">
+    <canvas id="sim" aria-label="หน้าจอจำลองคลื่น"></canvas>
+    <div class="sim-tag" id="simTag">โหมด 1</div>
+  </div>
+  <header class="topbar">
+    <div>
+      <h1>คลื่น <span>Waves</span></h1>
+      <p>สื่อจำลองเชิงโต้ตอบ ฟิสิกส์ มัธยมศึกษาตอนปลาย</p>
+    </div>
+    <div class="badge" id="timeRead">t = 0.00 s</div>
+  </header>
+  <div class="dock">
+    <button type="button" class="fab" id="btnControls" aria-expanded="false" aria-controls="sheetControls">ปรับค่า</button>
+    <div class="readout">
+      <div class="metrics" id="metrics"></div>
+      <div class="equation" id="equation"></div>
+    </div>
+    <button type="button" class="fab alt" id="btnGraph" aria-expanded="false" aria-controls="sheetGraph">กราฟ</button>
+  </div>
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="sheet sheet-left" id="sheetControls">
+    <div class="sheet-head"><h2>ปรับค่า</h2><button type="button" class="sheet-x" data-close="controls">ปิด</button></div>
+    <h2>โหมดการจำลอง</h2>
+    <div class="modes" id="modes">
+      <button type="button" data-mode="1"><small>โหมด 1</small>องค์ประกอบของคลื่น</button>
+      <button type="button" data-mode="2"><small>โหมด 2</small>การสะท้อนและการหักเห</button>
+      <button type="button" data-mode="3"><small>โหมด 3</small>การแทรกสอดและการเลี้ยวเบน</button>
+      <button type="button" data-mode="4"><small>โหมด 4</small>คลื่นนิ่งและการสั่นพ้อง</button>
+      <button type="button" data-mode="5"><small>โหมด 5</small>ดอปเพลอร์และคลื่นกระแทก</button>
+    </div>
+    <h2>การเล่น</h2>
+    <div class="transport">
+      <button type="button" id="btnPlay">หยุดชั่วคราว</button>
+      <button type="button" id="btnReset">เริ่มใหม่</button>
+    </div>
+    <div class="speeds" id="speeds">
+      <button type="button" data-speed="0.25">0.25×</button>
+      <button type="button" data-speed="0.5">0.5×</button>
+      <button type="button" data-speed="1">1.0×</button>
+      <button type="button" data-speed="2">2.0×</button>
+    </div>
+    <label class="switch"><input type="checkbox" id="togP" checked> แสดงอนุภาคตัวกลาง</label>
+    <label class="switch"><input type="checkbox" id="togW" checked> แสดงหน้าคลื่นและเวกเตอร์ทิศทาง</label>
+
+    <div class="grp" id="grp-class">
+      <h2>ชนิดตามตัวกลาง</h2>
+      <div class="seg" data-key="waveClass">
+        <button type="button" data-val="mechanical">คลื่นกล</button>
+        <button type="button" data-val="em">คลื่นแม่เหล็กไฟฟ้า</button>
+      </div>
+    </div>
+    <div class="grp" id="grp-kind">
+      <h2>ทิศการสั่น</h2>
+      <div class="seg" data-key="waveKind">
+        <button type="button" data-val="transverse">ตามขวาง</button>
+        <button type="button" data-val="longitudinal">ตามยาว</button>
+      </div>
+    </div>
+    <div class="grp" id="grp-dir">
+      <h2>ทิศทางคลื่น</h2>
+      <div class="seg" data-key="dir">
+        <button type="button" data-val="1">ไปทางขวา</button>
+        <button type="button" data-val="-1">ไปทางซ้าย</button>
+      </div>
+    </div>
+    <div class="grp" id="grp-sub2">
+      <h2>ปรากฏการณ์</h2>
+      <div class="seg" data-key="sub2">
+        <button type="button" data-val="reflect">การสะท้อน</button>
+        <button type="button" data-val="refract">การหักเห</button>
+      </div>
+    </div>
+    <div class="grp" id="grp-end">
+      <h2>สภาพปลายเชือก</h2>
+      <div class="seg" data-key="endType">
+        <button type="button" data-val="fixed">ปลายตรึง (180°)</button>
+        <button type="button" data-val="free">ปลายอิสระ (0°)</button>
+      </div>
+    </div>
+    <div class="grp" id="grp-form">
+      <h2>รูปแบบคลื่น</h2>
+      <div class="seg" data-key="waveForm">
+        <button type="button" data-val="pulse">ลูกคลื่น</button>
+        <button type="button" data-val="continuous">คลื่นต่อเนื่อง</button>
+      </div>
+    </div>
+    <div class="grp" id="grp-sub3">
+      <h2>รูปแบบ</h2>
+      <div class="seg" data-key="sub3">
+        <button type="button" data-val="inter">แทรกสอดสองแหล่ง</button>
+        <button type="button" data-val="diffr">เลี้ยวเบนช่องเดี่ยว</button>
+      </div>
+    </div>
+    <div class="grp" id="grp-system">
+      <h2>ระบบ</h2>
+      <div class="seg" data-key="system">
+        <button type="button" data-val="string">เชือกตรึงสองปลาย</button>
+        <button type="button" data-val="open">ท่อเปิดสองปลาย</button>
+        <button type="button" data-val="closed">ท่อปิดปลายหนึ่ง</button>
+      </div>
+    </div>
+
+    <div class="grp" id="grp-A">
+      <label class="slider"><span class="slider-top"><span>แอมพลิจูด A</span><b id="slAv">1.0 cm</b></span>
+        <input id="slA" type="range" min="0.1" max="5" step="0.1" value="1"></label>
+    </div>
+    <div class="grp" id="grp-f">
+      <label class="slider"><span class="slider-top"><span>ความถี่ f</span><b id="slFv">2.0 Hz</b></span>
+        <input id="slF" type="range" min="0.1" max="10" step="0.1" value="2"></label>
+    </div>
+    <div class="grp" id="grp-lam">
+      <label class="slider"><span class="slider-top"><span id="lamName">ความยาวคลื่น λ</span><b id="slLamv">2.0 m</b></span>
+        <input id="slLam" type="range" min="0.5" max="10" step="0.5" value="2"></label>
+    </div>
+    <div class="grp" id="grp-v">
+      <label class="slider"><span class="slider-top"><span id="vName">อัตราเร็วคลื่น v</span><b id="slVv">4.00 m/s</b></span>
+        <input id="slV" type="range" min="1" max="50" step="0.1" value="4"></label>
+      <div class="hint" id="vHint"></div>
+    </div>
+    <div class="grp" id="grp-phi">
+      <label class="slider"><span class="slider-top"><span>เฟสเริ่มต้น φ₀</span><b id="slPhiv">0°</b></span>
+        <input id="slPhi" type="range" min="0" max="360" step="1" value="0"></label>
+    </div>
+    <div class="grp" id="grp-n1">
+      <label class="slider"><span class="slider-top"><span>ดรรชนีหักเห n₁</span><b id="slN1v">1.00</b></span>
+        <input id="slN1" type="range" min="1" max="2.5" step="0.05" value="1"></label>
+    </div>
+    <div class="grp" id="grp-n2">
+      <label class="slider"><span class="slider-top"><span>ดรรชนีหักเห n₂</span><b id="slN2v">1.50</b></span>
+        <input id="slN2" type="range" min="1" max="2.5" step="0.05" value="1.5"></label>
+    </div>
+    <div class="grp" id="grp-th">
+      <label class="slider"><span class="slider-top"><span>มุมตกกระทบ θ₁</span><b id="slThv">35°</b></span>
+        <input id="slTheta" type="range" min="0" max="80" step="1" value="35"></label>
+    </div>
+    <div class="grp" id="grp-d">
+      <label class="slider"><span class="slider-top"><span>ระยะห่างแหล่งกำเนิด d</span><b id="slDv">3.0 m</b></span>
+        <input id="slD" type="range" min="0.5" max="10" step="0.5" value="3"></label>
+    </div>
+    <div class="grp" id="grp-slit">
+      <label class="slider"><span class="slider-top"><span>ความกว้างช่อง S</span><b id="slSv">2.0 m</b></span>
+        <input id="slS" type="range" min="0.2" max="8" step="0.1" value="2"></label>
+    </div>
+    <div class="grp" id="grp-L">
+      <label class="slider"><span class="slider-top"><span>ความยาวระบบ L</span><b id="slLv">4.0 m</b></span>
+        <input id="slL" type="range" min="2" max="8" step="0.5" value="4"></label>
+    </div>
+    <div class="grp" id="grp-harm">
+      <label class="slider"><span class="slider-top"><span>ลำดับโหมด n</span><b id="slNv">2</b></span>
+        <input id="slN" type="range" min="1" max="8" step="1" value="2"></label>
+    </div>
+    <div class="grp" id="grp-vs">
+      <label class="slider"><span class="slider-top"><span>ความเร็วแหล่งกำเนิด vₛ (บวก = ไปทางขวา)</span><b id="slVsv">0 m/s</b></span>
+        <input id="slVs" type="range" min="-30" max="60" step="1" value="0"></label>
+    </div>
+    <div class="grp" id="grp-vo">
+      <label class="slider"><span class="slider-top"><span>ความเร็วผู้ฟัง vₒ (บวก = ไปทางขวา)</span><b id="slVov">0 m/s</b></span>
+        <input id="slVo" type="range" min="-30" max="30" step="1" value="0"></label>
+    </div>
+    <p class="keys">แป้นพิมพ์: Space เล่น/หยุด · R เริ่มใหม่ · ปุ่ม 1–5 เลือกโหมด · Esc ปิดแผง<br>โหมดแทรกสอด: เลื่อนเมาส์บนภาพเพื่อวัด ΔS</p>
+  </aside>
+  <aside class="sheet sheet-right" id="sheetGraph">
+    <div class="sheet-head"><h2>กราฟและคำอธิบาย</h2><button type="button" class="sheet-x" data-close="graph">ปิด</button></div>
+    <section>
+      <h2>กราฟความสัมพันธ์</h2>
+      <div class="seg" id="segGraph" data-key="graph">
+        <button type="button" data-val="yx">y–x</button>
+        <button type="button" data-val="yt">y–t</button>
+        <button type="button" data-val="Itheta">I–θ</button>
+        <button type="button" data-val="ft">f′–t</button>
+      </div>
+      <canvas id="graph" width="640" height="456" aria-label="กราฟ"></canvas>
+    </section>
+    <section>
+      <h2>ค่าวิเคราะห์สำคัญ</h2>
+      <div id="analysis"></div>
+    </section>
+    <section>
+      <h2>ความเข้าใจคลาดเคลื่อนที่พบบ่อย</h2>
+      <div class="warnbox" id="miscon"></div>
+    </section>
+  </aside>
+</div>
+<div id="selftest"></div>
+<script>
+'use strict';
+
+const FONT = '"Leelawadee UI", Tahoma, sans-serif';
+const VIEW_M = 8;
+
+const state = {
+  mode: 1,
+  playing: true,
+  speed: 1,
+  t: 0,
+  A: 1,
+  f: 2,
+  lambda: 2,
+  v: 4,
+  vs: 0,
+  vo: 0,
+  d: 3,
+  slit: 2,
+  showParticles: true,
+  showWavefronts: true,
+  waveKind: 'transverse',
+  waveClass: 'mechanical',
+  dir: 1,
+  phi: 0,
+  sub2: 'reflect',
+  endType: 'fixed',
+  waveForm: 'pulse',
+  n1: 1,
+  n2: 1.5,
+  theta1: 35,
+  sub3: 'inter',
+  system: 'string',
+  nHarm: 2,
+  L: 4,
+  graph: 'yx',
+  pointer: null
+};
+
+const sim = {
+  lastTs: 0,
+  yHist: [],
+  fHist: [],
+  fronts: [],
+  nextEmit: 0,
+  recvPhase: 0,
+  pattern: null,
+  patternKey: ''
+};
+
+const simCanvas = document.getElementById('sim');
+const graphCanvas = document.getElementById('graph');
+
+function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+function fmt(n, d) {
+  if (!Number.isFinite(n)) return '—';
+  return n.toFixed(d);
+}
+function snap(x, step) {
+  return Math.round(Math.round(x / step) * step * 1e6) / 1e6;
+}
+function setHTML(id, html) {
+  const el = document.getElementById(id);
+  if (el._last !== html) { el.innerHTML = html; el._last = html; }
+}
+function setText(id, text) {
+  const el = document.getElementById(id);
+  if (el.textContent !== text) el.textContent = text;
+}
+
+function reflectLength(lambda) {
+  return Math.max(6, (lambda == null ? state.lambda : lambda) * 2.5);
+}
+
+function travelingYcm(x, t, opt) {
+  const lambda = opt && opt.lambda != null ? opt.lambda : state.lambda;
+  const f = opt && opt.f != null ? opt.f : state.f;
+  const A = opt && opt.A != null ? opt.A : state.A;
+  const dir = opt && opt.dir != null ? opt.dir : state.dir;
+  const phi = opt && opt.phi != null ? opt.phi : state.phi;
+  const tt = t == null ? state.t : t;
+  const k = 2 * Math.PI / lambda;
+  const w = 2 * Math.PI * f;
+  return A * Math.sin(k * x - dir * w * tt + phi);
+}
+
+function continuousParts(x, opt) {
+  const lambda = opt && opt.lambda != null ? opt.lambda : state.lambda;
+  const f = opt && opt.f != null ? opt.f : state.f;
+  const A = opt && opt.A != null ? opt.A : state.A;
+  const endType = opt && opt.endType ? opt.endType : state.endType;
+  const t = opt && opt.t != null ? opt.t : state.t;
+  const L = opt && opt.L != null ? opt.L : reflectLength(lambda);
+  const k = 2 * Math.PI / lambda;
+  const w = 2 * Math.PI * f;
+  const inc = Math.sin(k * x - w * t);
+  const img = Math.sin(k * (2 * L - x) - w * t);
+  const s = endType === 'fixed' ? -1 : 1;
+  return { inc: A * inc, ref: A * s * img, sum: A * (inc + s * img), L: L };
+}
+
+function pulseParts(x, opt) {
+  const lambda = opt && opt.lambda != null ? opt.lambda : state.lambda;
+  const f = opt && opt.f != null ? opt.f : state.f;
+  const A = opt && opt.A != null ? opt.A : state.A;
+  const endType = opt && opt.endType ? opt.endType : state.endType;
+  const t = opt && opt.t != null ? opt.t : state.t;
+  const v = opt && opt.v != null ? opt.v : f * lambda;
+  const L = opt && opt.L != null ? opt.L : reflectLength(lambda);
+  const sigma = clamp(lambda * 0.22, 0.2, 0.9);
+  const travel = 2 * L + 6 * sigma;
+  const c = -3 * sigma + ((v * t) % travel);
+  const gauss = function (z) { return Math.exp(-((z / sigma) * (z / sigma))); };
+  const inc = gauss(x - c);
+  const img = gauss(x - (2 * L - c));
+  const s = endType === 'fixed' ? -1 : 1;
+  return { inc: A * inc, ref: A * s * img, sum: A * (inc + s * img), L: L, c: c, sigma: sigma };
+}
+
+function reflectParts(x, opt) {
+  const form = opt && opt.waveForm ? opt.waveForm : state.waveForm;
+  return form === 'pulse' ? pulseParts(x, opt) : continuousParts(x, opt);
+}
+
+function standingKW(system, n, L, v) {
+  let k, f;
+  if (system === 'closed') {
+    k = (2 * n - 1) * Math.PI / (2 * L);
+    f = (2 * n - 1) * v / (4 * L);
+  } else {
+    k = n * Math.PI / L;
+    f = n * v / (2 * L);
+  }
+  return { k: k, f: f, w: 2 * Math.PI * f, lambda: 2 * Math.PI / k };
+}
+
+function standingYcm(x, t) {
+  const s = standingKW(state.system, state.nHarm, state.L, state.v);
+  if (state.system === 'open') return 2 * state.A * Math.cos(s.k * x) * Math.cos(s.w * t);
+  return 2 * state.A * Math.sin(s.k * x) * Math.cos(s.w * t);
+}
+
+function nodePositions(system, n, L) {
+  const xs = [];
+  if (system === 'open') {
+    for (let m = 0; m < n; m++) xs.push((m + 0.5) * L / n);
+  } else if (system === 'string') {
+    for (let m = 0; m <= n; m++) xs.push(m * L / n);
+  } else {
+    const k = (2 * n - 1) * Math.PI / (2 * L);
+    for (let m = 0; m <= 2 * n; m++) {
+      const x = m * Math.PI / k;
+      if (x <= L + 1e-6) xs.push(Math.min(L, x));
+    }
+  }
+  return xs;
+}
+
+function antiPositions(system, n, L) {
+  const xs = [];
+  if (system === 'open') {
+    for (let m = 0; m <= n; m++) xs.push(m * L / n);
+  } else if (system === 'string') {
+    for (let m = 0; m < n; m++) xs.push((m + 0.5) * L / n);
+  } else {
+    const k = (2 * n - 1) * Math.PI / (2 * L);
+    for (let m = 0; m <= 2 * n; m++) {
+      const x = (m + 0.5) * Math.PI / k;
+      if (x <= L + 1e-6) xs.push(x);
+    }
+  }
+  return xs;
+}
+
+function snell(n1, n2, theta1deg) {
+  const th1 = theta1deg * Math.PI / 180;
+  const ratio = (n1 / n2) * Math.sin(th1);
+  const tir = ratio > 1 + 1e-9;
+  const theta2 = tir ? null : Math.asin(clamp(ratio, -1, 1)) * 180 / Math.PI;
+  const thetaC = n1 > n2 ? Math.asin(n2 / n1) * 180 / Math.PI : null;
+  return { tir: tir, theta2: theta2, thetaC: thetaC, th1: th1 };
+}
+
+function dopplerAt(p) {
+  const dx = p.xo - p.xs;
+  const dy = p.yo - p.ys;
+  const r = Math.hypot(dx, dy) || 1e-9;
+  const vsToward = p.vs * dx / r;
+  const voToward = -p.vo * dx / r;
+  const M = Math.abs(p.vs) / p.v;
+  const mach = M > 1 ? Math.asin(clamp(p.v / Math.abs(p.vs), -1, 1)) * 180 / Math.PI : null;
+  let fp = null;
+  let note = '';
+  if (p.v + voToward <= 0) note = 'ผู้ฟังเคลื่อนที่หนีเร็วกว่าคลื่น จึงไม่มีคลื่นตามทัน';
+  else if (p.v - vsToward <= 0.02) note = 'แหล่งกำเนิดเข้าหาผู้ฟังเร็วไม่น้อยกว่าความเร็วคลื่น เกิดคลื่นกระแทก สูตรดอปเพลอร์ใช้ไม่ได้';
+  else fp = p.f * (p.v + voToward) / (p.v - vsToward);
+  const drdt = (p.vo - p.vs) * dx / r;
+  return { fp: fp, vsToward: vsToward, voToward: voToward, M: M, mach: mach, note: note, approaching: drdt < -0.08, receding: drdt > 0.08, r: r };
+}
+
+function sourceXAt(t) {
+  if (Math.abs(state.vs) < 0.05) return -6;
+  if (state.vs > 0) return -20 + state.vs * t;
+  return 20 + state.vs * t;
+}
+
+function geom3(w, h) {
+  const yHalf = Math.max(6, state.d / 2 + 1.4, state.slit / 2 + 1.4);
+  const xMax = 12;
+  return {
+    yHalf: yHalf,
+    xMax: xMax,
+    toX: function (x) { return (x / xMax) * w; },
+    toY: function (y) { return ((yHalf - y) / (2 * yHalf)) * h; },
+    fromX: function (px) { return (px / w) * xMax; },
+    fromY: function (py) { return yHalf - (py / h) * 2 * yHalf; },
+    srcX: 2.3,
+    barrierX: 3.1,
+    screenX: 11.15
+  };
+}
+
+function probePoint() {
+  const rect = simCanvas.getBoundingClientRect();
+  const w = Math.max(1, rect.width);
+  const h = Math.max(1, rect.height);
+  const g = geom3(w, h);
+  let px = w * 0.72;
+  let py = h * 0.42;
+  if (state.pointer && state.pointer.inside) {
+    px = state.pointer.px;
+    py = state.pointer.py;
+  }
+  const x = g.fromX(px);
+  const y = g.fromY(py);
+  const s1 = { x: g.srcX, y: state.d / 2 };
+  const s2 = { x: g.srcX, y: -state.d / 2 };
+  const r1 = Math.hypot(x - s1.x, y - s1.y);
+  const r2 = Math.hypot(x - s2.x, y - s2.y);
+  const ds = Math.abs(r1 - r2);
+  const dphi = 2 * Math.PI * ds / state.lambda;
+  const order = ds / state.lambda;
+  const frac = order - Math.floor(order);
+  const nearAnti = Math.min(frac, 1 - frac);
+  const nearNode = Math.abs(frac - 0.5);
+  let kind = 'ระหว่างบัพกับปฏิบัพ';
+  if (nearAnti < 0.12) kind = 'เสริมกัน (แนวปฏิบัพ)';
+  else if (nearNode < 0.12) kind = 'หักล้างกัน (แนวบัพ)';
+  const theta = Math.atan2(y, x - g.srcX);
+  const approx = state.d * Math.sin(theta);
+  const Irel = 4 * Math.cos(dphi / 2) * Math.cos(dphi / 2);
+  return { x: x, y: y, px: px, py: py, g: g, r1: r1, r2: r2, ds: ds, dphi: dphi, kind: kind, theta: theta, approx: approx, Irel: Irel, s1: s1, s2: s2 };
+}
+
+function currentF() {
+  if (state.mode === 4) return standingKW(state.system, state.nHarm, state.L, state.v).f;
+  return state.f;
+}
+function currentLambda() {
+  if (state.mode === 4) return standingKW(state.system, state.nHarm, state.L, state.v).lambda;
+  if (state.mode === 5) return state.v / state.f;
+  return state.lambda;
+}
+function currentV() {
+  if (state.mode === 4 || state.mode === 5) return state.v;
+  return state.f * state.lambda;
+}
+
+function readSliders() {
+  state.A = +document.getElementById('slA').value;
+  state.f = +document.getElementById('slF').value;
+  state.lambda = +document.getElementById('slLam').value;
+  state.v = +document.getElementById('slV').value;
+  state.vs = +document.getElementById('slVs').value;
+  state.vo = +document.getElementById('slVo').value;
+  state.d = +document.getElementById('slD').value;
+  state.slit = +document.getElementById('slS').value;
+  state.n1 = +document.getElementById('slN1').value;
+  state.n2 = +document.getElementById('slN2').value;
+  state.theta1 = +document.getElementById('slTheta').value;
+  state.phi = +document.getElementById('slPhi').value * Math.PI / 180;
+  state.L = +document.getElementById('slL').value;
+  state.nHarm = +document.getElementById('slN').value;
+}
+
+function coupleTraveling(id) {
+  if (id === 'slV') {
+    let lam = snap(clamp(state.v / state.f, 0.5, 10), 0.5);
+    state.lambda = lam;
+    state.v = state.f * state.lambda;
+  } else {
+    let v = state.f * state.lambda;
+    if (v > 50 || v < 1) {
+      const target = clamp(v, 1, 50);
+      state.lambda = snap(clamp(target / state.f, 0.5, 10), 0.5);
+      v = state.f * state.lambda;
+    }
+    state.v = v;
+  }
+  document.getElementById('slLam').value = state.lambda;
+  document.getElementById('slV').value = state.v;
+  document.getElementById('slF').value = state.f;
+}
+
+function syncLabels() {
+  setText('slAv', state.A.toFixed(1) + ' cm');
+  setText('slFv', state.f.toFixed(1) + ' Hz');
+  setText('slLamv', state.lambda.toFixed(1) + ' m');
+  const vShow = state.mode <= 3 ? state.f * state.lambda : state.v;
+  setText('slVv', vShow.toFixed(2) + ' m/s');
+  setText('slPhiv', Math.round(state.phi * 180 / Math.PI) + '°');
+  setText('slN1v', state.n1.toFixed(2));
+  setText('slN2v', state.n2.toFixed(2));
+  setText('slThv', Math.round(state.theta1) + '°');
+  setText('slDv', state.d.toFixed(1) + ' m');
+  setText('slSv', state.slit.toFixed(1) + ' m');
+  setText('slLv', state.L.toFixed(1) + ' m');
+  setText('slNv', String(state.nHarm));
+  setText('slVsv', state.vs.toFixed(0) + ' m/s');
+  setText('slVov', state.vo.toFixed(0) + ' m/s');
+  const m = state.mode;
+  setText('lamName', m === 2 && state.sub2 === 'refract' ? 'ความยาวคลื่น λ₁' : 'ความยาวคลื่น λ');
+  setText('vName', m === 2 && state.sub2 === 'refract' ? 'อัตราเร็วในตัวกลาง 1 (v₁)' : (m === 4 ? 'อัตราเร็วคลื่นในระบบ v' : 'อัตราเร็วคลื่น v'));
+  const hint = document.getElementById('vHint');
+  if (m <= 3) hint.textContent = 'โหมดนี้บังคับ v = fλ ถ้าผลคูณออกนอก 1–50 m/s โปรแกรมจะปรับ λ ให้';
+  else if (m === 4) hint.textContent = 'v นี้ใช้คำนวณความถี่ธรรมชาติของเชือกหรือท่อ';
+  else hint.textContent = 'ปรับ v ให้เห็นหน้าคลื่นชัด ไม่จำเป็นต้องเท่ากับ 340 m/s';
+}
+
+function syncSeg() {
+  document.querySelectorAll('.seg').forEach(function (seg) {
+    const key = seg.dataset.key;
+    seg.querySelectorAll('button').forEach(function (btn) {
+      let cur = state[key];
+      if (key === 'dir') cur = String(state.dir);
+      if (key === 'speed') cur = String(state.speed);
+      btn.classList.toggle('on', btn.dataset.val === String(cur));
+      if (key === 'waveKind') btn.disabled = state.waveClass === 'em' && btn.dataset.val === 'longitudinal';
+    });
+  });
+  document.querySelectorAll('#modes button').forEach(function (btn) {
+    btn.classList.toggle('on', +btn.dataset.mode === state.mode);
+  });
+  document.querySelectorAll('#speeds button').forEach(function (btn) {
+    btn.classList.toggle('on', +btn.dataset.speed === state.speed);
+  });
+}
+
+function applyVisibility() {
+  const m = state.mode;
+  const show = function (id, on) { document.getElementById(id).hidden = !on; };
+  show('grp-class', m === 1);
+  show('grp-kind', m === 1);
+  show('grp-dir', m === 1);
+  show('grp-phi', m === 1);
+  show('grp-sub2', m === 2);
+  show('grp-end', m === 2 && state.sub2 === 'reflect');
+  show('grp-form', m === 2 && state.sub2 === 'reflect');
+  show('grp-sub3', m === 3);
+  show('grp-system', m === 4);
+  show('grp-A', m === 1 || m === 4 || (m === 2 && state.sub2 === 'reflect'));
+  show('grp-f', m !== 4);
+  show('grp-lam', m === 1 || m === 2 || m === 3);
+  show('grp-v', true);
+  show('grp-n1', m === 2 && state.sub2 === 'refract');
+  show('grp-n2', m === 2 && state.sub2 === 'refract');
+  show('grp-th', m === 2 && state.sub2 === 'refract');
+  show('grp-d', m === 3 && state.sub3 === 'inter');
+  show('grp-slit', m === 3 && state.sub3 === 'diffr');
+  show('grp-L', m === 4);
+  show('grp-harm', m === 4);
+  show('grp-vs', m === 5);
+  show('grp-vo', m === 5);
+  const names = ['', 'องค์ประกอบของคลื่น', 'การสะท้อนและการหักเห', 'การแทรกสอดและการเลี้ยวเบน', 'คลื่นนิ่งและการสั่นพ้อง', 'ดอปเพลอร์และคลื่นกระแทก'];
+  setText('simTag', 'โหมด ' + m + ' · ' + names[m]);
+  simCanvas.style.cursor = m === 3 ? 'crosshair' : 'default';
+}
+
+function setMode(m) {
+  state.mode = m;
+  state.graph = { 1: 'yx', 2: 'yx', 3: 'Itheta', 4: 'yx', 5: 'ft' }[m];
+  sim.yHist = [];
+  sim.fHist = [];
+  sim.patternKey = '';
+  if (m <= 3) {
+    state.v = state.f * state.lambda;
+    document.getElementById('slV').value = state.v;
+  }
+  if (m === 5) resetPass();
+  syncSeg();
+  applyVisibility();
+  syncLabels();
+}
+
+function seedFronts() {
+  sim.fronts = [];
+  const period = 1 / state.f;
+  const history = Math.min(7, 30 / Math.max(state.v, 0.5));
+  for (let te = state.t - history; te < state.t - 1e-4; te += period) {
+    sim.fronts.push({ x: sourceXAt(te), t: te });
+  }
+  sim.nextEmit = state.t;
+}
+
+function resetPass() {
+  sim.fHist = [];
+  sim.recvPhase = 0;
+  seedFronts();
+}
+
+function resetAnim() {
+  state.t = 0;
+  sim.yHist = [];
+  sim.lastTs = 0;
+  resetPass();
+}
+
+function togglePlay() {
+  state.playing = !state.playing;
+  setText('btnPlay', state.playing ? 'หยุดชั่วคราว' : 'เล่น');
+}
+
+function prep(canvas) {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(2, rect.width);
+  const h = Math.max(2, rect.height);
+  const bw = Math.floor(w * dpr);
+  const bh = Math.floor(h * dpr);
+  if (canvas.width !== bw || canvas.height !== bh) {
+    canvas.width = bw;
+    canvas.height = bh;
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  return { ctx: ctx, w: w, h: h };
+}
+
+function arrow(ctx, x1, y1, x2, y2, color) {
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - 9 * Math.cos(a - 0.4), y2 - 9 * Math.sin(a - 0.4));
+  ctx.lineTo(x2 - 9 * Math.cos(a + 0.4), y2 - 9 * Math.sin(a + 0.4));
+  ctx.closePath();
+  ctx.fill();
+}
+
+function text(ctx, str, x, y, color, size) {
+  ctx.fillStyle = color || '#d5e2f2';
+  ctx.font = (size || 12) + 'px ' + FONT;
+  ctx.fillText(str, x, y);
+}
+
+function drawGrid(ctx, w, h) {
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < w; x += 40) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+  }
+  for (let y = 0; y < h; y += 40) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawMode1(ctx, w, h) {
+  drawGrid(ctx, w, h);
+  const margin = 46;
+  const usable = w - margin * 2;
+  const pxPerM = usable / VIEW_M;
+  const pxPerCm = (h * 0.40) / 5;
+  const mid = h * 0.56;
+  if (state.waveClass === 'em' || state.waveKind === 'transverse') {
+    ctx.strokeStyle = 'rgba(147,164,189,0.45)';
+    ctx.setLineDash([4, 6]);
+    ctx.beginPath();
+    ctx.moveTo(margin, mid);
+    ctx.lineTo(w - margin, mid);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    for (let i = 0; i <= 400; i++) {
+      const xm = (i / 400) * VIEW_M;
+      const ycm = travelingYcm(xm, state.t);
+      const x = margin + xm * pxPerM;
+      const y = mid - ycm * pxPerCm;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = 'rgba(62,224,208,0.35)';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.strokeStyle = state.waveClass === 'em' ? '#c9b6ff' : '#7af0e4';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    const k = 2 * Math.PI / state.lambda;
+    const wgn = 2 * Math.PI * state.f;
+    const crests = [];
+    for (let n = -2; n < 30; n++) {
+      const x = (Math.PI / 2 + 2 * Math.PI * n + state.dir * wgn * state.t - state.phi) / k;
+      if (x > 0.15 && x < VIEW_M - 0.15) crests.push(x);
+    }
+    if (state.showWavefronts) {
+      crests.forEach(function (xm) {
+        const x = margin + xm * pxPerM;
+        const y = mid - state.A * pxPerCm;
+        ctx.strokeStyle = 'rgba(255,200,87,0.85)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(x, y - 16);
+        ctx.lineTo(x, y + 10);
+        ctx.stroke();
+      });
+      if (crests.length >= 2) {
+        const x1 = margin + crests[0] * pxPerM;
+        const x2 = margin + crests[1] * pxPerM;
+        const yb = mid + state.A * pxPerCm + 28;
+        arrow(ctx, x1, yb, x2, yb, '#ffc857');
+        text(ctx, 'λ = ' + state.lambda.toFixed(1) + ' m', (x1 + x2) / 2 - 36, yb - 8, '#ffc857', 12);
+      }
+      const dirX = state.dir > 0 ? 1 : -1;
+      arrow(ctx, w * 0.5 - dirX * 50, 36, w * 0.5 + dirX * 50, 36, '#3ee0d0');
+      text(ctx, 'ทิศทางคลื่น  v = ' + (state.f * state.lambda).toFixed(2) + ' m/s', w * 0.5 + dirX * 56, 40, '#3ee0d0', 12);
+    }
+
+    const x0 = 3;
+    const xPix = margin + x0 * pxPerM;
+    const ycm = travelingYcm(x0, state.t);
+    const yPix = mid - ycm * pxPerCm;
+    ctx.setLineDash([3, 4]);
+    ctx.strokeStyle = 'rgba(255,200,87,0.7)';
+    ctx.beginPath();
+    ctx.moveTo(xPix, mid - 5 * pxPerCm - 8);
+    ctx.lineTo(xPix, mid + 5 * pxPerCm + 8);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (state.waveClass === 'mechanical' && state.showParticles) {
+      for (let i = 0; i <= 16; i++) {
+        const xm = (i / 16) * VIEW_M;
+        const yy = mid - travelingYcm(xm, state.t) * pxPerCm;
+        ctx.beginPath();
+        ctx.arc(margin + xm * pxPerM, yy, 3.2, 0, 7);
+        ctx.fillStyle = '#9fb4cc';
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(xPix, yPix, 7, 0, 7);
+      ctx.fillStyle = '#ffc857';
+      ctx.fill();
+      const phase = (2 * Math.PI / state.lambda) * x0 - state.dir * (2 * Math.PI * state.f) * state.t + state.phi;
+      const vy = -state.A * state.dir * (2 * Math.PI * state.f) * Math.cos(phase);
+      if (Math.abs(vy) > 0.15) {
+        const len = clamp(vy * 1.4, -36, 36);
+        arrow(ctx, xPix + 16, yPix, xPix + 16, yPix - len, '#ff6b9a');
+      }
+      text(ctx, 'x₀ = ' + x0.toFixed(2) + ' m (คงที่)', xPix + 12, mid - 5 * pxPerCm - 16, '#ffc857', 12);
+      text(ctx, 'y = ' + ycm.toFixed(2) + ' cm', xPix + 12, mid - 5 * pxPerCm, '#ffc857', 12);
+    }
+    if (state.waveClass === 'em') {
+      text(ctx, 'สนามไฟฟ้า E (คลื่นแม่เหล็กไฟฟ้าไม่ใช้ตัวกลาง)', margin, 28, '#c9b6ff', 13);
+      if (state.showParticles) {
+        for (let i = 1; i < 12; i++) {
+          const xm = (i / 12) * VIEW_M;
+          const yy = mid - travelingYcm(xm, state.t) * pxPerCm;
+          arrow(ctx, margin + xm * pxPerM, mid, margin + xm * pxPerM, yy, 'rgba(201,182,255,0.9)');
+        }
+      }
+    } else {
+      text(ctx, state.waveKind === 'transverse' ? 'คลื่นตามขวางบนเชือก · ยาว 8 m' : '', margin, 28, '#9fb4cc', 13);
+    }
+    text(ctx, 'แกนตั้งย่อ–ขยายให้เห็นรูปคลื่น สัดส่วน A ต่อ λ บนจอไม่ใช่สัดส่วนจริง', margin, h - 16, '#93a4bd', 12);
+    if (state.showWavefronts && state.waveClass === 'mechanical') {
+      text(ctx, 'ลูกศรชมพู = ความเร็วอนุภาค (ขึ้น–ลง) · ลูกศรเขียวน้ำทะเล = ความเร็วคลื่น', margin, h - 34, '#93a4bd', 12);
+    }
+  }
+
+  if (state.waveClass === 'mechanical' && state.waveKind === 'longitudinal') {
+    ctx.clearRect(0, 0, w, h);
+    drawGrid(ctx, w, h);
+    const N = 48;
+    const eq = usable / (N - 1);
+    const ampVis = eq * Math.min(0.46, 0.16 + 0.22 * Math.sqrt(state.A));
+    const y = h * 0.58;
+    const pts = [];
+    for (let i = 0; i < N; i++) {
+      const xm = (i / (N - 1)) * VIEW_M;
+      const u = Math.sin((2 * Math.PI / state.lambda) * xm - state.dir * 2 * Math.PI * state.f * state.t + state.phi);
+      const xEq = margin + i * eq;
+      pts.push({ x: xEq + u * ampVis, xEq: xEq, u: u, xm: xm });
+    }
+    for (let i = 0; i < N - 1; i++) {
+      const gap = pts[i + 1].x - pts[i].x;
+      const squeeze = clamp((eq - gap) / (eq * 0.22), -1, 1);
+      ctx.fillStyle = squeeze > 0.2 ? 'rgba(255,140,50,0.45)' : (squeeze < -0.2 ? 'rgba(70,150,255,0.35)' : 'rgba(255,255,255,0.04)');
+      ctx.fillRect(Math.min(pts[i].x, pts[i + 1].x), y - 18, Math.abs(gap), 36);
+      ctx.strokeStyle = squeeze > 0 ? '#ffb15a' : '#8ec5ff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pts[i].x, y);
+      const coils = 4;
+      const steps = coils * 2;
+      for (let s = 1; s <= steps; s++) {
+        const p = s / steps;
+        const xx = pts[i].x + gap * p;
+        const yy = y + Math.sin(p * coils * Math.PI * 2) * 8;
+        ctx.lineTo(xx, yy);
+      }
+      ctx.stroke();
+    }
+    const hi = Math.round(N * 0.38);
+    if (state.showParticles) {
+      pts.forEach(function (p, i) {
+        ctx.beginPath();
+        ctx.arc(p.x, y, i === hi ? 7 : 4, 0, 7);
+        ctx.fillStyle = i === hi ? '#ffc857' : '#d5e2f2';
+        ctx.fill();
+      });
+      ctx.setLineDash([3, 4]);
+      ctx.strokeStyle = 'rgba(255,200,87,0.8)';
+      ctx.beginPath();
+      ctx.moveTo(pts[hi].xEq, y - 28);
+      ctx.lineTo(pts[hi].xEq, y + 28);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const ucm = state.A * pts[hi].u;
+      text(ctx, 'x₀ = ' + pts[hi].xm.toFixed(2) + ' m คงที่', pts[hi].xEq + 12, y + 48, '#ffc857', 12);
+      text(ctx, 'การกระจัด u = ' + ucm.toFixed(2) + ' cm', pts[hi].xEq + 12, y + 64, '#ffc857', 12);
+    }
+    if (state.showWavefronts) {
+      const dirX = state.dir > 0 ? 1 : -1;
+      arrow(ctx, w * 0.42, 42, w * 0.42 + dirX * 90, 42, '#3ee0d0');
+      text(ctx, 'ทิศทางคลื่น', w * 0.42 + dirX * 100, 46, '#3ee0d0', 12);
+    }
+    text(ctx, 'คลื่นตามยาว · ส้ม = อัดตัว · น้ำเงิน = ขยายตัว · สปริงยาว 8 m', margin, 28, '#d5e2f2', 13);
+    ctx.beginPath();
+    pts.forEach(function (p, i) {
+      const yy = y - 120 - p.u * 32;
+      if (i === 0) ctx.moveTo(p.xEq, yy); else ctx.lineTo(p.xEq, yy);
+    });
+    ctx.strokeStyle = 'rgba(122,240,228,0.85)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    text(ctx, 'กราฟการกระจัด u(x) เหนือสปริง', margin, y - 158, '#7af0e4', 12);
+    text(ctx, 'อนุภาคสั่นไป–กลับตามแนวคลื่น ไม่ได้เดินทางไปกับคลื่นทั้งก้อน', margin, h - 18, '#93a4bd', 12);
+  }
+}
+
+function drawWall(ctx, x, y1, y2, fixed) {
+  ctx.strokeStyle = '#d5e2f2';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x, y1);
+  ctx.lineTo(x, y2);
+  ctx.stroke();
+  ctx.lineWidth = 1.4;
+  for (let y = y1; y < y2; y += 10) {
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + (fixed ? 10 : 0), y + 8);
+    ctx.stroke();
+  }
+  if (!fixed) {
+    ctx.beginPath();
+    ctx.arc(x, (y1 + y2) / 2, 7, 0, 7);
+    ctx.strokeStyle = '#ffc857';
+    ctx.stroke();
+  }
+}
+
+function drawMode2(ctx, w, h) {
+  if (state.sub2 === 'reflect') {
+    drawGrid(ctx, w, h);
+    const margin = 36;
+    const L = reflectLength();
+    const usable = w - margin * 2 - 16;
+    const pxPerCm = (h * 0.34) / 5;
+    const mid = h * 0.52;
+    const X = function (xm) { return margin + (xm / L) * usable; };
+    const samples = 420;
+    function strokePart(key, color, width) {
+      ctx.beginPath();
+      for (let i = 0; i <= samples; i++) {
+        const xm = (i / samples) * L;
+        const parts = reflectParts(xm);
+        const y = mid - parts[key] * pxPerCm;
+        if (i === 0) ctx.moveTo(X(xm), y); else ctx.lineTo(X(xm), y);
+      }
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(147,164,189,0.4)';
+    ctx.setLineDash([4, 6]);
+    ctx.beginPath();
+    ctx.moveTo(X(0), mid);
+    ctx.lineTo(X(L), mid);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (state.showWavefronts) {
+      strokePart('inc', 'rgba(62,224,208,0.75)', 1.5);
+      strokePart('ref', 'rgba(255,107,154,0.8)', 1.5);
+    }
+    strokePart('sum', '#f4f7fb', 2.4);
+    drawWall(ctx, X(L), mid - 120, mid + 120, state.endType === 'fixed');
+    text(ctx, state.endType === 'fixed' ? 'ปลายตรึง · เฟสเปลี่ยน 180°' : 'ปลายอิสระ · เฟสเดิม 0°', X(L) - 230, 32, '#ffc857', 14);
+    text(ctx, 'ยาว L = ' + L.toFixed(1) + ' m', margin, 32, '#d5e2f2', 13);
+    if (state.showWavefronts) {
+      text(ctx, 'เขียวน้ำทะเล = ตกกระทบ · ชมพู = สะท้อน · ขาว = ผลรวม', margin, h - 18, '#93a4bd', 12);
+    } else {
+      text(ctx, 'เส้นขาวคือผลรวมของคลื่นตกกระทบกับคลื่นสะท้อน', margin, h - 18, '#93a4bd', 12);
+    }
+    if (state.waveForm === 'continuous') {
+      text(ctx, 'คลื่นต่อเนื่องที่สะท้อนกลับทั้งลูก จะซ้อนเป็นคลื่นนิ่ง', margin, h - 36, '#93a4bd', 12);
+    }
+    if (state.showParticles) {
+      const beads = 14;
+      for (let i = 0; i <= beads; i++) {
+        const xm = (i / beads) * L * 0.98;
+        const ycm = reflectParts(xm).sum;
+        ctx.beginPath();
+        ctx.arc(X(xm), mid - ycm * pxPerCm, 3.5, 0, 7);
+        ctx.fillStyle = '#ffc857';
+        ctx.fill();
+      }
+    }
+    return;
+  }
+
+  const info = snell(state.n1, state.n2, state.theta1);
+  const v1 = state.f * state.lambda;
+  const v2 = v1 * state.n1 / state.n2;
+  const l1 = state.lambda;
+  const l2 = l1 * state.n1 / state.n2;
+  const boundary = h * 0.50;
+  ctx.fillStyle = '#10283f';
+  ctx.fillRect(0, 0, w, boundary);
+  ctx.fillStyle = state.n2 >= state.n1 ? '#0d3034' : '#1a2740';
+  ctx.fillRect(0, boundary, w, h - boundary);
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, boundary);
+  ctx.lineTo(w, boundary);
+  ctx.stroke();
+  const impactX = w * 0.46;
+  const impactY = boundary;
+  const len = Math.min(w, h) * 0.46;
+  const th1 = info.th1;
+  const dir1 = { x: Math.sin(th1), y: Math.cos(th1) };
+  ctx.setLineDash([5, 5]);
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(impactX, 18);
+  ctx.lineTo(impactX, h - 18);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  text(ctx, 'เส้นปกติ', impactX + 8, 32, '#d5e2f2', 12);
+
+  function ray(x1, y1, x2, y2, color) {
+    arrow(ctx, x1, y1, x2, y2, color);
+  }
+  ray(impactX - dir1.x * len, impactY - dir1.y * len, impactX, impactY, '#7af0e4');
+  let dir2 = null;
+  let dirR = { x: Math.sin(th1), y: -Math.cos(th1) };
+  if (!info.tir) {
+    const th2 = info.theta2 * Math.PI / 180;
+    dir2 = { x: Math.sin(th2), y: Math.cos(th2) };
+    ray(impactX, impactY, impactX + dir2.x * len * 0.95, impactY + dir2.y * len * 0.95, '#86f0b0');
+  } else {
+    ray(impactX, impactY, impactX + dirR.x * len * 0.8, impactY + dirR.y * len * 0.8, '#ffc857');
+  }
+
+  if (state.showWavefronts) {
+    const pxPerM = (Math.min(w, h) * 0.18) / l1;
+    function fronts(dir, v, lambda, downstream, above) {
+      const spacing = Math.max(10, lambda * pxPerM);
+      const shift = (v * state.t * pxPerM) % spacing;
+      const perp = { x: -dir.y, y: dir.x };
+      const half = 48;
+      for (let m = 0; m < 7; m++) {
+        const s = downstream ? (m * spacing + shift) : (m * spacing + (spacing - shift));
+        if (s < 6) continue;
+        const cx = impactX + (downstream ? dir.x : -dir.x) * s;
+        const cy = impactY + (downstream ? dir.y : -dir.y) * s;
+        let x1 = cx + perp.x * half, y1 = cy + perp.y * half;
+        let x2 = cx - perp.x * half, y2 = cy - perp.y * half;
+        const clipped = clipHalf(x1, y1, x2, y2, boundary, above);
+        if (!clipped) continue;
+        ctx.strokeStyle = above ? 'rgba(122,240,228,0.85)' : 'rgba(134,240,176,0.9)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(clipped[0], clipped[1]);
+        ctx.lineTo(clipped[2], clipped[3]);
+        ctx.stroke();
+      }
+    }
+    fronts(dir1, v1, l1, false, true);
+    if (dir2) fronts(dir2, v2, l2, true, false);
+  }
+
+  if (th1 > 0.04) {
+    strokeArc(ctx, impactX, impactY, Math.atan2(dir1.y, dir1.x), Math.PI / 2, 36);
+    text(ctx, 'θ₁', impactX + 18, impactY - 8, '#7af0e4', 13);
+  }
+  if (dir2 && info.theta2 > 2) {
+    const a2 = Math.atan2(dir2.y, dir2.x);
+    strokeArc(ctx, impactX, impactY, Math.PI / 2, a2, 54);
+    text(ctx, 'θ₂', impactX + 28, impactY + 28, '#86f0b0', 13);
+  }
+  text(ctx, 'ตัวกลาง 1   n₁ = ' + state.n1.toFixed(2) + '   v₁ = ' + v1.toFixed(2) + ' m/s   λ₁ = ' + l1.toFixed(2) + ' m', 12, 24, '#d5e2f2', 13);
+  text(ctx, 'f = ' + state.f.toFixed(2) + ' Hz', w - 120, 24, '#ffc857', 14);
+  text(ctx, 'ตัวกลาง 2   n₂ = ' + state.n2.toFixed(2) + '   v₂ = ' + v2.toFixed(2) + ' m/s   λ₂ = ' + l2.toFixed(2) + ' m', 12, h - 36, '#d5e2f2', 13);
+  text(ctx, 'f = ' + state.f.toFixed(2) + ' Hz', w - 120, h - 36, '#ffc857', 14);
+  if (info.tir) text(ctx, 'สะท้อนกลับหมด', impactX + 16, impactY - 36, '#ffc857', 14);
+  if (info.thetaC != null) text(ctx, 'θc = ' + info.thetaC.toFixed(1) + '°', 12, h - 16, '#ffc857', 12);
+}
+
+function clipHalf(x1, y1, x2, y2, yb, above) {
+  const inside = function (y) { return above ? y <= yb : y >= yb; };
+  const in1 = inside(y1);
+  const in2 = inside(y2);
+  if (in1 && in2) return [x1, y1, x2, y2];
+  if (!in1 && !in2) return null;
+  const t = (yb - y1) / ((y2 - y1) || 1e-9);
+  const xi = x1 + t * (x2 - x1);
+  if (in1) return [x1, y1, xi, yb];
+  return [xi, yb, x2, y2];
+}
+
+function strokeArc(ctx, x, y, a0, a1, radius) {
+  let d = a1 - a0;
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  ctx.beginPath();
+  const steps = 18;
+  for (let i = 0; i <= steps; i++) {
+    const a = a0 + d * (i / steps);
+    const px = x + Math.cos(a) * radius;
+    const py = y + Math.sin(a) * radius;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.strokeStyle = '#ffc857';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+}
+
+function ensurePattern(w, h) {
+  const key = [state.sub3, state.lambda, state.d, state.slit, Math.round(w), Math.round(h)].join('|');
+  if (sim.patternKey === key && sim.pattern) return;
+  const g = geom3(w, h);
+  const pw = Math.max(90, Math.min(320, Math.floor(w)));
+  const ph = Math.max(70, Math.min(200, Math.floor(h)));
+  const off = document.createElement('canvas');
+  off.width = pw;
+  off.height = ph;
+  const vals = new Float32Array(pw * ph);
+  let maxI = 1e-6;
+  const k = 2 * Math.PI / state.lambda;
+  for (let j = 0; j < ph; j++) {
+    for (let i = 0; i < pw; i++) {
+      const x = g.fromX((i + 0.5) / pw * w);
+      const y = g.fromY((j + 0.5) / ph * h);
+      let I = 0;
+      if (state.sub3 === 'inter') {
+        const r1 = Math.hypot(x - g.srcX, y - state.d / 2);
+        const r2 = Math.hypot(x - g.srcX, y + state.d / 2);
+        const delta = k * (r1 - r2);
+        I = Math.cos(delta / 2) * Math.cos(delta / 2);
+      } else if (x < g.barrierX) {
+        I = 0.42;
+      } else {
+        const N = 17;
+        let re = 0, im = 0;
+        for (let s = 0; s < N; s++) {
+          const sy = -state.slit / 2 + (state.slit * s) / (N - 1);
+          const r = Math.hypot(x - g.barrierX, y - sy) + 0.08;
+          const ph = k * r;
+          const amp = 1 / Math.sqrt(r);
+          re += Math.cos(ph) * amp;
+          im += Math.sin(ph) * amp;
+        }
+        I = re * re + im * im;
+      }
+      vals[j * pw + i] = I;
+      if (!(state.sub3 === 'diffr' && x < g.barrierX) && I > maxI) maxI = I;
+    }
+  }
+  const img = off.getContext('2d').createImageData(pw, ph);
+  for (let p = 0; p < vals.length; p++) {
+    const t = Math.pow(clamp(vals[p] / maxI, 0, 1), 0.72);
+    img.data[p * 4] = 6 + t * 210;
+    img.data[p * 4 + 1] = 18 + t * 230;
+    img.data[p * 4 + 2] = 36 + t * 190;
+    img.data[p * 4 + 3] = 255;
+  }
+  off.getContext('2d').putImageData(img, 0, 0);
+  sim.pattern = off;
+  sim.patternKey = key;
+}
+
+function drawMode3(ctx, w, h) {
+  ensurePattern(w, h);
+  if (sim.pattern) ctx.drawImage(sim.pattern, 0, 0, w, h);
+  const g = geom3(w, h);
+  const pr = probePoint();
+  if (state.sub3 === 'diffr') {
+    ctx.fillStyle = '#121826';
+    ctx.fillRect(g.toX(g.barrierX) - 8, 0, 10, g.toY(state.slit / 2));
+    ctx.fillRect(g.toX(g.barrierX) - 8, g.toY(-state.slit / 2), 10, h - g.toY(-state.slit / 2));
+    text(ctx, 'ช่อง S = ' + state.slit.toFixed(1) + ' m', g.toX(g.barrierX) + 12, 24, '#ffc857', 13);
+    if (state.showParticles) {
+      const N = 9;
+      for (let s = 0; s < N; s++) {
+        const sy = -state.slit / 2 + state.slit * s / (N - 1);
+        ctx.beginPath();
+        ctx.arc(g.toX(g.barrierX), g.toY(sy), 3, 0, 7);
+        ctx.fillStyle = '#ffc857';
+        ctx.fill();
+      }
+    }
+  } else {
+    [[pr.s1, 'S₁'], [pr.s2, 'S₂']].forEach(function (pair) {
+      const s = pair[0];
+      ctx.beginPath();
+      ctx.arc(g.toX(s.x), g.toY(s.y), 7, 0, 7);
+      ctx.fillStyle = '#ffc857';
+      ctx.fill();
+      text(ctx, pair[1], g.toX(s.x) + 10, g.toY(s.y) - 8, '#ffc857', 13);
+    });
+    text(ctx, 'แหล่งกำเนิดอาพันธ์ d = ' + state.d.toFixed(1) + ' m', 12, 22, '#d5e2f2', 13);
+  }
+  if (state.showWavefronts) {
+    const rings = 8;
+    const speed = state.f * state.lambda;
+    const shift = (speed * state.t) % state.lambda;
+    ctx.lineWidth = 1.1;
+    if (state.sub3 === 'inter') {
+      [pr.s1, pr.s2].forEach(function (s, idx) {
+        for (let m = 0; m < rings; m++) {
+          const r = shift + m * state.lambda;
+          if (r < 0.05) continue;
+          ctx.beginPath();
+          ctx.arc(g.toX(s.x), g.toY(s.y), r / g.xMax * w, 0, 7);
+          ctx.strokeStyle = idx ? 'rgba(255,107,154,0.55)' : 'rgba(122,240,228,0.55)';
+          ctx.stroke();
+        }
+      });
+    } else {
+      const left = g.toX(g.barrierX);
+      const spacing = state.lambda / g.xMax * w;
+      const move = ((speed * state.t) % state.lambda) / g.xMax * w;
+      ctx.strokeStyle = 'rgba(122,240,228,0.45)';
+      for (let x = left - move; x > 0; x -= spacing) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      const N = 5;
+      for (let s = 0; s < N; s++) {
+        const sy = -state.slit / 2 + state.slit * s / (N - 1);
+        for (let m = 0; m < 5; m++) {
+          const r = shift + m * state.lambda;
+          ctx.beginPath();
+          ctx.arc(g.toX(g.barrierX), g.toY(sy), r / g.xMax * w, -1.2, 1.2);
+          ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+          ctx.stroke();
+        }
+      }
+    }
+  }
+  ctx.strokeStyle = pr.kind.indexOf('ปฏิบัพ') >= 0 ? '#86f0b0' : (pr.kind.indexOf('บัพ') >= 0 ? '#ff6b9a' : '#ffffff');
+  ctx.lineWidth = 1.2;
+  ctx.setLineDash([4, 4]);
+  if (state.sub3 === 'inter') {
+    ctx.beginPath();
+    ctx.moveTo(g.toX(pr.s1.x), g.toY(pr.s1.y));
+    ctx.lineTo(pr.px, pr.py);
+    ctx.moveTo(g.toX(pr.s2.x), g.toY(pr.s2.y));
+    ctx.lineTo(pr.px, pr.py);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.arc(pr.px, pr.py, 5, 0, 7);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  if (state.sub3 === 'diffr') {
+    const th = Math.atan2(pr.y, pr.x - g.barrierX);
+    text(ctx, 'P  I/Imax = ' + slitI(th).toFixed(2), pr.px + 8, pr.py - 8, '#ffffff', 12);
+  } else {
+    text(ctx, 'P  ' + pr.kind, pr.px + 8, pr.py - 8, '#ffffff', 12);
+  }
+  text(ctx, 'สว่าง = ปฏิบัพ · มืด = บัพ', 12, h - 14, '#d5e2f2', 12);
+}
+
+function drawMode4(ctx, w, h) {
+  drawGrid(ctx, w, h);
+  const system = state.system;
+  const n = state.nHarm;
+  const L = state.L;
+  const sk = standingKW(system, n, L, state.v);
+  const isPipe = system !== 'string';
+  const top = isPipe ? 36 : h * 0.5;
+  const graphH = isPipe ? h * 0.42 : h * 0.7;
+  const mid = isPipe ? 36 + graphH * 0.55 : h * 0.48;
+  const margin = 48;
+  const usable = w - margin * 2;
+  const region = isPipe ? graphH : h * 0.7;
+  const pxPerCm = (region * 0.40) / Math.max(2 * state.A, 0.4);
+  const X = function (xm) { return margin + (xm / L) * usable; };
+  ctx.strokeStyle = 'rgba(147,164,189,0.45)';
+  ctx.setLineDash([4, 5]);
+  ctx.beginPath();
+  ctx.moveTo(margin, mid);
+  ctx.lineTo(w - margin, mid);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  if (state.showWavefronts) {
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (let i = 0; i <= 300; i++) {
+      const xm = (i / 300) * L;
+      const y = system === 'open'
+        ? state.A * Math.cos(sk.k * xm - sk.w * state.t)
+        : state.A * Math.sin(sk.k * xm - sk.w * state.t);
+      if (i === 0) ctx.moveTo(X(xm), mid - y * pxPerCm); else ctx.lineTo(X(xm), mid - y * pxPerCm);
+    }
+    ctx.strokeStyle = 'rgba(62,224,208,0.7)';
+    ctx.stroke();
+    ctx.beginPath();
+    for (let i = 0; i <= 300; i++) {
+      const xm = (i / 300) * L;
+      const y = system === 'open'
+        ? state.A * Math.cos(sk.k * xm + sk.w * state.t)
+        : state.A * Math.sin(sk.k * xm + sk.w * state.t);
+      if (i === 0) ctx.moveTo(X(xm), mid - y * pxPerCm); else ctx.lineTo(X(xm), mid - y * pxPerCm);
+    }
+    ctx.strokeStyle = 'rgba(255,107,154,0.7)';
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  for (let i = 0; i <= 300; i++) {
+    const xm = (i / 300) * L;
+    const env = system === 'open' ? 2 * state.A * Math.cos(sk.k * xm) : 2 * state.A * Math.sin(sk.k * xm);
+    const y = mid - env * Math.cos(sk.w * state.t) * pxPerCm;
+    if (i === 0) ctx.moveTo(X(xm), y); else ctx.lineTo(X(xm), y);
+  }
+  ctx.strokeStyle = '#f4f7fb';
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+  ctx.setLineDash([3, 4]);
+  ctx.strokeStyle = 'rgba(255,200,87,0.7)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = 0; i <= 200; i++) {
+    const xm = (i / 200) * L;
+    const env = system === 'open' ? 2 * state.A * Math.abs(Math.cos(sk.k * xm)) : 2 * state.A * Math.abs(Math.sin(sk.k * xm));
+    const y = mid - env * pxPerCm;
+    if (i === 0) ctx.moveTo(X(xm), y); else ctx.lineTo(X(xm), y);
+  }
+  ctx.stroke();
+  ctx.beginPath();
+  for (let i = 0; i <= 200; i++) {
+    const xm = (i / 200) * L;
+    const env = system === 'open' ? 2 * state.A * Math.abs(Math.cos(sk.k * xm)) : 2 * state.A * Math.abs(Math.sin(sk.k * xm));
+    const y = mid + env * pxPerCm;
+    if (i === 0) ctx.moveTo(X(xm), y); else ctx.lineTo(X(xm), y);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  nodePositions(system, n, L).forEach(function (xm, idx) {
+    const x = X(xm);
+    ctx.beginPath();
+    ctx.arc(x, mid, 4, 0, 7);
+    ctx.fillStyle = '#7d8da3';
+    ctx.fill();
+    if (idx % 1 === 0) text(ctx, 'N', x - 6, mid + 18, '#9fb4cc', 11);
+  });
+  antiPositions(system, n, L).forEach(function (xm) {
+    const env = 2 * state.A * pxPerCm;
+    text(ctx, 'AN', X(xm) - 8, mid - env - 8, '#ffc857', 11);
+  });
+
+  if (!isPipe && state.showParticles) {
+    for (let i = 0; i <= 18; i++) {
+      const xm = (i / 18) * L;
+      const y = mid - standingYcm(xm, state.t) * pxPerCm;
+      ctx.beginPath();
+      ctx.arc(X(xm), y, 4, 0, 7);
+      ctx.fillStyle = '#ffc857';
+      ctx.fill();
+    }
+    drawWall(ctx, X(0), mid - 80, mid + 80, true);
+    drawWall(ctx, X(L), mid - 80, mid + 80, true);
+  }
+
+  if (isPipe) {
+    const pipeY = h * 0.78;
+    const pipeH = 46;
+    ctx.fillStyle = '#122033';
+    ctx.strokeStyle = '#9fb4cc';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.rect(X(0), pipeY - pipeH / 2, usable, pipeH);
+    ctx.fill();
+    ctx.stroke();
+    if (system === 'closed') {
+      ctx.fillStyle = '#d5e2f2';
+      ctx.fillRect(X(0) - 8, pipeY - pipeH / 2, 8, pipeH);
+    }
+    const Np = 32;
+    const amp = (usable / Np) * 0.46;
+    if (state.showParticles) {
+      for (let i = 0; i <= Np; i++) {
+        const xm = (i / Np) * L;
+        const env = system === 'open' ? Math.cos(sk.k * xm) : Math.sin(sk.k * xm);
+        const u = env * Math.cos(sk.w * state.t) * amp;
+        ctx.beginPath();
+        ctx.arc(X(xm) + u, pipeY, 3.3, 0, 7);
+        ctx.fillStyle = '#ffc857';
+        ctx.fill();
+      }
+    }
+    text(ctx, 'ท่อลม: จุดสีทองสั่นตามแนวท่อ (คลื่นตามยาว)', margin, h - 14, '#93a4bd', 12);
+    text(ctx, 'กราฟด้านบนคือการกระจัด ไม่ใช่ทิศสั่นจริง', margin, 22, '#d5e2f2', 13);
+  } else {
+    text(ctx, 'เชือกตรึงสองปลาย · L = ' + L.toFixed(1) + ' m · ท้องคลื่น ' + n + ' ท้อง', margin, 28, '#d5e2f2', 13);
+  }
+  text(ctx, 'fₙ = ' + sk.f.toFixed(2) + ' Hz    λₙ = ' + sk.lambda.toFixed(2) + ' m    2A = ' + (2 * state.A).toFixed(1) + ' cm', w - 420, isPipe ? 22 : 48, '#ffc857', 13);
+  if (state.showWavefronts) text(ctx, 'เส้นสี = คลื่นสองขบวนสวนทาง · เส้นขาว = คลื่นนิ่ง', margin, isPipe ? pipeSafe(h) : h - 16, '#93a4bd', 12);
+}
+
+function pipeSafe(h) { return h * 0.62; }
+
+function drawMode5(ctx, w, h) {
+  drawGrid(ctx, w, h);
+  const viewW = 32;
+  const srcX = sourceXAt(state.t);
+  const obsX = state.vo * state.t;
+  const obsY = 2.4;
+  const cam = clamp((srcX + obsX) / 2, -8, 8);
+  const x0 = cam - viewW / 2;
+  const ppm = w / viewW;
+  const X = function (x) { return (x - x0) * ppm; };
+  const Y = function (y) { return h * 0.62 - y * ppm; };
+  const trackY = Y(0);
+  ctx.strokeStyle = 'rgba(147,164,189,0.55)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(20, trackY);
+  ctx.lineTo(w - 20, trackY);
+  ctx.stroke();
+  arrow(ctx, w - 80, trackY + 28, w - 36, trackY + 28, '#93a4bd');
+  text(ctx, '+x', w - 32, trackY + 32, '#93a4bd', 12);
+
+  const M = Math.abs(state.vs) / state.v;
+  if (M > 1) {
+    const mu = Math.asin(clamp(state.v / Math.abs(state.vs), 0, 1));
+    const motion = state.vs >= 0 ? 0 : Math.PI;
+    const a1 = motion + (Math.PI - mu);
+    const a2 = motion - (Math.PI - mu);
+    const len = 18;
+    ctx.beginPath();
+    ctx.moveTo(X(srcX), Y(0));
+    ctx.lineTo(X(srcX + Math.cos(a1) * len), Y(Math.sin(a1) * len));
+    ctx.lineTo(X(srcX + Math.cos(a2) * len), Y(Math.sin(a2) * len));
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,107,154,0.16)';
+    ctx.fill();
+    ctx.strokeStyle = '#ff6b9a';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    text(ctx, 'คลื่นกระแทก  θ = ' + (mu * 180 / Math.PI).toFixed(1) + '°', 16, 28, '#ff6b9a', 14);
+  }
+
+  if (state.showWavefronts) {
+    sim.fronts.forEach(function (f) {
+      const age = state.t - f.t;
+      if (age <= 0) return;
+      const r = state.v * age;
+      ctx.beginPath();
+      ctx.arc(X(f.x), trackY, r * ppm, 0, 7);
+      ctx.strokeStyle = 'rgba(122,240,228,' + clamp(0.85 - r / 28, 0.12, 0.85) + ')';
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+    });
+  }
+
+  const dop = dopplerAt({ v: state.v, f: state.f, vs: state.vs, vo: state.vo, xs: srcX, ys: 0, xo: obsX, yo: obsY });
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = dop.approaching ? '#86f0b0' : '#ffb057';
+  ctx.beginPath();
+  ctx.moveTo(X(srcX), Y(0));
+  ctx.lineTo(X(obsX), Y(obsY));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.beginPath();
+  ctx.arc(X(srcX), trackY, 8, 0, 7);
+  ctx.fillStyle = '#ffc857';
+  ctx.fill();
+  text(ctx, 'แหล่งกำเนิด', X(srcX) - 28, trackY + 24, '#ffc857', 12);
+  if (Math.abs(state.vs) >= 0.05) {
+    const dir = state.vs > 0 ? 1 : -1;
+    arrow(ctx, X(srcX), trackY - 20, X(srcX) + dir * clamp(Math.abs(state.vs), 12, 50), trackY - 20, '#ffc857');
+  }
+  ctx.beginPath();
+  ctx.arc(X(obsX), Y(obsY), 8, 0, 7);
+  ctx.fillStyle = '#d5e2f2';
+  ctx.fill();
+  text(ctx, 'ผู้ฟัง', X(obsX) + 12, Y(obsY) - 10, '#d5e2f2', 12);
+  const fpText = dop.M > 1
+    ? ('M = ' + dop.M.toFixed(2) + '    θ = ' + dop.mach.toFixed(1) + '°')
+    : ((dop.fp == null ? 'f′ ไม่นิยาม' : ('f′ = ' + dop.fp.toFixed(2) + ' Hz')) + '    M = ' + dop.M.toFixed(2));
+  text(ctx, fpText, 16, h - 18, '#ffc857', 14);
+  const rel = dop.approaching ? 'กำลังเข้าใกล้กัน' : (dop.receding ? 'กำลังห่างออก' : 'ไม่ได้เข้าใกล้หรือห่างออก');
+  text(ctx, rel, 16, 52, dop.approaching ? '#86f0b0' : (dop.receding ? '#ffb057' : '#d5e2f2'), 13);
+}
+
+function drawSim() {
+  const view = prep(simCanvas);
+  const ctx = view.ctx;
+  if (state.mode === 1) drawMode1(ctx, view.w, view.h);
+  else if (state.mode === 2) drawMode2(ctx, view.w, view.h);
+  else if (state.mode === 3) drawMode3(ctx, view.w, view.h);
+  else if (state.mode === 4) drawMode4(ctx, view.w, view.h);
+  else drawMode5(ctx, view.w, view.h);
+  if (!state.playing) text(ctx, 'หยุดชั่วคราว', view.w - 92, 22, '#ffc857', 12);
+}
+
+function sampleY() {
+  if (state.mode === 1) return travelingYcm(3, state.t);
+  if (state.mode === 2 && state.sub2 === 'reflect') return reflectParts(reflectLength() * 0.45).sum;
+  if (state.mode === 2) return state.A * Math.sin(2 * Math.PI * state.f * state.t);
+  if (state.mode === 4) {
+    const xs = antiPositions(state.system, state.nHarm, state.L);
+    return standingYcm(xs.length ? xs[0] : state.L / 2, state.t);
+  }
+  if (state.mode === 3) {
+    const p = probePoint();
+    const k = 2 * Math.PI / state.lambda;
+    const w = 2 * Math.PI * state.f;
+    return Math.cos(k * p.r1 - w * state.t) + Math.cos(k * p.r2 - w * state.t);
+  }
+  return Math.sin(sim.recvPhase);
+}
+
+function recordY() {
+  const t = state.t;
+  const last = sim.yHist[sim.yHist.length - 1];
+  if (last && t - last.t > 0.25) sim.yHist.push({ t: t, y: NaN });
+  if (!last || t - last.t >= 1 / 50) sim.yHist.push({ t: t, y: sampleY() });
+  const horizon = t - 10;
+  while (sim.yHist.length && sim.yHist[0].t < horizon) sim.yHist.shift();
+}
+
+function stepDoppler(dt) {
+  const period = 1 / state.f;
+  let guard = 0;
+  while (sim.nextEmit <= state.t && guard < 4) {
+    sim.fronts.push({ x: sourceXAt(sim.nextEmit), t: sim.nextEmit });
+    sim.nextEmit += period;
+    guard++;
+  }
+  if (state.t - sim.nextEmit > 2 * period) sim.nextEmit = state.t;
+  const maxR = 36;
+  sim.fronts = sim.fronts.filter(function (f) { return (state.t - f.t) * state.v < maxR; });
+  if (sim.fronts.length > 70) sim.fronts.splice(0, sim.fronts.length - 70);
+  const srcX = sourceXAt(state.t);
+  const obsX = state.vo * state.t;
+  const dop = dopplerAt({ v: state.v, f: state.f, vs: state.vs, vo: state.vo, xs: srcX, ys: 0, xo: obsX, yo: 2.4 });
+  if (dop.fp != null && dop.M <= 1) sim.recvPhase += 2 * Math.PI * dop.fp * dt;
+  const last = sim.fHist[sim.fHist.length - 1];
+  if (!last || state.t - last.t >= 0.05) sim.fHist.push({ t: state.t, fp: dop.M > 1 ? null : dop.fp });
+  while (sim.fHist.length && sim.fHist[0].t < state.t - 12) sim.fHist.shift();
+  if (Math.abs(state.vs) >= 0.05) {
+    const x = sourceXAt(state.t);
+    if (x > 26 || x < -26) {
+      state.t = 0;
+      sim.yHist = [];
+      resetPass();
+    }
+  }
+}
+
+function drawGraph() {
+  const view = prep(graphCanvas);
+  const ctx = view.ctx;
+  const w = view.w;
+  const h = view.h;
+  ctx.fillStyle = '#070d16';
+  ctx.fillRect(0, 0, w, h);
+  if (state.graph === 'yx') drawYX(ctx, w, h);
+  else if (state.graph === 'yt') drawYT(ctx, w, h);
+  else if (state.graph === 'Itheta') drawIT(ctx, w, h);
+  else drawFT(ctx, w, h);
+}
+
+function plotAxes(ctx, w, h, title, xLabel, yLabel) {
+  const m = { l: 46, r: 12, t: 26, b: 32 };
+  ctx.strokeStyle = '#31445f';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(m.l, m.t);
+  ctx.lineTo(m.l, h - m.b);
+  ctx.lineTo(w - m.r, h - m.b);
+  ctx.stroke();
+  text(ctx, title, m.l, 16, '#d5e2f2', 12);
+  text(ctx, xLabel, w - 70, h - 8, '#93a4bd', 11);
+  text(ctx, yLabel, 6, 16, '#93a4bd', 11);
+  return m;
+}
+
+function drawYX(ctx, w, h) {
+  const yTitle = state.mode === 1 && state.waveClass === 'mechanical' && state.waveKind === 'longitudinal'
+    ? 'การกระจัดตามแนวคลื่น u(x)'
+    : 'การกระจัดเทียบกับตำแหน่ง';
+  const m = plotAxes(ctx, w, h, yTitle, 'x', 'y');
+  const plotW = w - m.l - m.r;
+  const plotH = h - m.t - m.b;
+  const mid = m.t + plotH / 2;
+  if (state.mode === 5) {
+    text(ctx, 'โหมดดอปเพลอร์ใช้กราฟ f′–t เป็นหลัก', m.l, mid, '#93a4bd', 13);
+    const lam = state.v / state.f;
+    const front = state.v > Math.abs(state.vs) ? (state.v - state.vs) / state.f : null;
+    const back = (state.v + Math.abs(state.vs)) / state.f;
+    text(ctx, front == null ? 'ด้านหน้า: คลื่นกระแทก' : ('λ ด้านหน้า ≈ ' + front.toFixed(2) + ' m'), m.l, mid + 24, '#ff6b9a', 13);
+    text(ctx, 'λ ด้านหลัง ≈ ' + back.toFixed(2) + ' m', m.l, mid + 44, '#7af0e4', 13);
+    text(ctx, 'λ ขณะหยุด = ' + lam.toFixed(2) + ' m', m.l, mid + 64, '#ffc857', 13);
+    return;
+  }
+  let xMax = VIEW_M;
+  let fn = function (x) { return travelingYcm(x, state.t); };
+  let scale = Math.max(state.A * 1.15, 0.3);
+  if (state.mode === 2 && state.sub2 === 'reflect') {
+    xMax = reflectLength();
+    fn = function (x) { return reflectParts(x).sum; };
+    scale = Math.max(state.A * 2.1, 0.3);
+  } else if (state.mode === 2) {
+    xMax = Math.max(state.lambda, state.lambda * state.n1 / state.n2) * 3;
+    const l2 = state.lambda * state.n1 / state.n2;
+    ctx.beginPath();
+    for (let i = 0; i <= 240; i++) {
+      const x = (i / 240) * xMax;
+      const y = state.A * Math.sin(2 * Math.PI * x / l2 - 2 * Math.PI * state.f * state.t);
+      const px = m.l + (x / xMax) * plotW;
+      const py = mid - (y / 5) * (plotH * 0.42);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = '#86f0b0';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    text(ctx, 'เขียว = λ₂ ในตัวกลาง 2 (f เท่าเดิม)', m.l, h - 8, '#86f0b0', 11);
+    fn = function (x) { return state.A * Math.sin(2 * Math.PI * x / state.lambda - 2 * Math.PI * state.f * state.t); };
+  } else if (state.mode === 4) {
+    xMax = state.L;
+    scale = Math.max(2 * state.A * 1.05, 0.3);
+    fn = function (x) { return standingYcm(x, state.t); };
+  } else if (state.mode === 3) {
+    text(ctx, 'ตัดตามแนวระดับผ่านจุด P', m.l + 150, 16, '#93a4bd', 11);
+    const p = probePoint();
+    xMax = 12;
+    scale = 2;
+    const k = 2 * Math.PI / state.lambda;
+    const ww = 2 * Math.PI * state.f;
+    fn = function (x) {
+      const r1 = Math.hypot(x - p.s1.x, p.y - p.s1.y);
+      const r2 = Math.hypot(x - p.s2.x, p.y - p.s2.y);
+      return Math.cos(k * r1 - ww * state.t) + Math.cos(k * r2 - ww * state.t);
+    };
+  }
+  ctx.beginPath();
+  for (let i = 0; i <= 280; i++) {
+    const x = (i / 280) * xMax;
+    const y = fn(x);
+    const px = m.l + (i / 280) * plotW;
+    const py = mid - (y / scale) * (plotH * 0.42);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.strokeStyle = '#7af0e4';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+}
+
+function drawYT(ctx, w, h) {
+  const m = plotAxes(ctx, w, h, 'การกระจัดเทียบกับเวลา ณ จุดอ้างอิง', 't (s)', 'y');
+  const data = sim.yHist;
+  if (data.length < 2) {
+    text(ctx, 'กำลังเก็บข้อมูล...', m.l, 80, '#93a4bd', 13);
+    return;
+  }
+  const t1 = state.t;
+  const windowT = Math.max(2 / Math.max(currentF(), 0.1), 1.2);
+  const t0 = t1 - windowT;
+  let ymin = -1, ymax = 1;
+  data.forEach(function (p) {
+    if (!Number.isFinite(p.y) || p.t < t0) return;
+    ymin = Math.min(ymin, p.y);
+    ymax = Math.max(ymax, p.y);
+  });
+  if (ymax - ymin < 1e-6) { ymax += 1; ymin -= 1; }
+  const plotW = w - m.l - m.r;
+  const plotH = h - m.t - m.b;
+  ctx.beginPath();
+  let started = false;
+  data.forEach(function (p) {
+    if (p.t < t0 || p.t > t1) return;
+    if (!Number.isFinite(p.y)) { started = false; return; }
+    const px = m.l + ((p.t - t0) / windowT) * plotW;
+    const py = m.t + ((ymax - p.y) / (ymax - ymin)) * plotH;
+    if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+  });
+  ctx.strokeStyle = '#ffc857';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+}
+
+function slitI(theta) {
+  const beta = Math.PI * state.slit * Math.sin(theta) / state.lambda;
+  if (Math.abs(beta) < 1e-4) return 1;
+  return (Math.sin(beta) / beta) * (Math.sin(beta) / beta);
+}
+function twoSourceI(theta) {
+  const delta = Math.PI * state.d * Math.sin(theta) / state.lambda;
+  return Math.cos(delta) * Math.cos(delta);
+}
+
+function drawIT(ctx, w, h) {
+  const m = plotAxes(ctx, w, h, state.sub3 === 'diffr' ? 'เลี้ยวเบนช่องเดี่ยว I(θ)' : 'แทรกสอดสองแหล่ง I(θ)', 'θ (°)', 'I');
+  const plotW = w - m.l - m.r;
+  const plotH = h - m.t - m.b;
+  const fn = state.sub3 === 'diffr' ? slitI : twoSourceI;
+  ctx.beginPath();
+  for (let i = 0; i <= 240; i++) {
+    const deg = -80 + (160 * i) / 240;
+    const I = fn(deg * Math.PI / 180);
+    const px = m.l + (i / 240) * plotW;
+    const py = m.t + (1 - I) * plotH;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.strokeStyle = '#c9b6ff';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  text(ctx, 'I / Imax  (สนามไกล)', m.l, h - 8, '#93a4bd', 11);
+}
+
+function drawFT(ctx, w, h) {
+  const m = plotAxes(ctx, w, h, 'ความถี่ปรากฏขณะแหล่งกำเนิดเคลื่อนที่', 't (s)', 'Hz');
+  const data = sim.fHist.filter(function (p) { return p.fp != null; });
+  if (state.mode !== 5 || data.length < 2) {
+    text(ctx, 'กราฟนี้สะสมขณะเล่นโหมดดอปเพลอร์', m.l, 70, '#93a4bd', 13);
+    return;
+  }
+  const t1 = state.t;
+  const t0 = Math.max(data[0].t, t1 - 8);
+  let fmax = state.f;
+  data.forEach(function (p) { if (p.t >= t0) fmax = Math.max(fmax, p.fp); });
+  fmax *= 1.15;
+  const plotW = w - m.l - m.r;
+  const plotH = h - m.t - m.b;
+  const yOf = function (fp) { return m.t + (1 - fp / fmax) * plotH; };
+  ctx.strokeStyle = 'rgba(255,200,87,0.7)';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(m.l, yOf(state.f));
+  ctx.lineTo(w - m.r, yOf(state.f));
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  data.forEach(function (p, i) {
+    if (p.t < t0) return;
+    const px = m.l + ((p.t - t0) / Math.max(0.2, t1 - t0)) * plotW;
+    const py = yOf(p.fp);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  });
+  ctx.strokeStyle = '#ff6b9a';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  text(ctx, 'เส้นประ = f เดิม', m.l, h - 8, '#ffc857', 11);
+}
+
+function updatePanels() {
+  const f = currentF();
+  const lam = currentLambda();
+  const v = currentV();
+  const T = 1 / f;
+  const k = 2 * Math.PI / lam;
+  const w = 2 * Math.PI * f;
+  const cards = [];
+  const push = function (l, val, u, cls) { cards.push({ l: l, v: val, u: u || '', cls: cls || '' }); };
+
+  if (state.mode === 5) {
+    const srcX = sourceXAt(state.t);
+    const obsX = state.vo * state.t;
+    const dop = dopplerAt({ v: state.v, f: state.f, vs: state.vs, vo: state.vo, xs: srcX, ys: 0, xo: obsX, yo: 2.4 });
+    const shock = dop.M > 1;
+    push('ความถี่ต้น f', fmt(state.f, 2), 'Hz');
+    push('ความถี่ปรากฏ f′', shock || dop.fp == null ? 'ไม่นิยาม' : fmt(dop.fp, 2), shock ? '' : 'Hz', shock || dop.fp == null ? 'warn' : (dop.fp > state.f ? 'hot' : 'cold'));
+    push('เลขมัค M', fmt(dop.M, 2), '', shock ? 'warn' : '');
+    push('มุมมัค θ', dop.mach == null ? '—' : fmt(dop.mach, 1), dop.mach == null ? '' : '°');
+    push('อัตราเร็วคลื่น v', fmt(state.v, 2), 'm/s');
+    push('λ = v/f', fmt(lam, 2), 'm');
+  } else if (state.mode === 3 && state.sub3 === 'diffr') {
+    const ratio = state.slit / state.lambda;
+    const hasMin = ratio > 1;
+    push('ความกว้างช่อง S', fmt(state.slit, 2), 'm');
+    push('S/λ', fmt(ratio, 2), '');
+    push('มินิมาแรก', hasMin ? fmt(Math.asin(clamp(state.lambda / state.slit, -1, 1)) * 180 / Math.PI, 1) : 'ไม่มี', hasMin ? '°' : '', hasMin ? '' : 'warn');
+    push('ความยาวคลื่น λ', fmt(state.lambda, 2), 'm');
+    push('ความถี่ f', fmt(state.f, 2), 'Hz');
+    push('อัตราเร็ว v', fmt(v, 2), 'm/s');
+  } else if (state.mode === 3) {
+    const p = probePoint();
+    push('ΔS', fmt(p.ds, 3), 'm');
+    push('Δφ', fmt(p.dphi * 180 / Math.PI, 1), '°');
+    push('d/λ', fmt(state.d / state.lambda, 2), '');
+    push('ชนิด ณ P', p.kind.indexOf('ปฏิบัติ') >= 0 || p.kind.indexOf('เสริม') >= 0 ? 'เสริม' : (p.kind.indexOf('หัก') >= 0 ? 'หักล้าง' : 'ระหว่าง'), '');
+    push('ความยาวคลื่น λ', fmt(state.lambda, 2), 'm');
+    push('ความถี่ f', fmt(state.f, 2), 'Hz');
+  } else if (state.mode === 4) {
+    const s = standingKW(state.system, state.nHarm, state.L, state.v);
+    push('ความถี่ fₙ', fmt(s.f, 3), 'Hz');
+    push('คาบ Tₙ', fmt(1 / s.f, 3), 's');
+    push('λₙ', fmt(s.lambda, 3), 'm');
+    push('อัตราเร็ว v', fmt(state.v, 2), 'm/s');
+    push('เลขคลื่น k', fmt(s.k, 3), 'rad/m');
+    push('ωₙ', fmt(s.w, 2), 'rad/s');
+  } else if (state.mode === 2 && state.sub2 === 'refract') {
+    const v1 = state.f * state.lambda;
+    const v2 = v1 * state.n1 / state.n2;
+    const l2 = state.lambda * state.n1 / state.n2;
+    const info = snell(state.n1, state.n2, state.theta1);
+    push('f (คงที่)', fmt(state.f, 2), 'Hz', 'warn');
+    push('v₁', fmt(v1, 2), 'm/s');
+    push('v₂', fmt(v2, 2), 'm/s');
+    push('λ₁', fmt(state.lambda, 2), 'm');
+    push('λ₂', fmt(l2, 2), 'm');
+    push('θ₂', info.tir ? 'TIR' : fmt(info.theta2, 1), info.tir ? '' : '°', info.tir ? 'warn' : '');
+  } else {
+    push('อัตราเร็วคลื่น v', fmt(v, 2), 'm/s');
+    push('คาบ T', fmt(T, 3), 's');
+    push('เลขคลื่น k', fmt(k, 3), 'rad/m');
+    push('ความถี่เชิงมุม ω', fmt(w, 2), 'rad/s');
+    push('ความถี่ f', fmt(f, 2), 'Hz');
+    push('ความยาวคลื่น λ', fmt(lam, 2), 'm');
+  }
+  setHTML('metrics', cards.map(function (c) {
+    return '<div class="card ' + c.cls + '"><span>' + c.l + '</span><b>' + c.v + '</b><small>' + c.u + '</small></div>';
+  }).join(''));
+
+  setHTML('equation', equationHTML());
+  setHTML('analysis', analysisHTML());
+  setHTML('miscon', misconHTML());
+  setText('timeRead', 't = ' + state.t.toFixed(2) + ' s  ·  ' + state.speed.toFixed(2) + '×');
+}
+
+function equationHTML() {
+  const Am = state.A / 100;
+  if (state.mode === 1) {
+    const k = 2 * Math.PI / state.lambda;
+    const w = 2 * Math.PI * state.f;
+    const sign = state.dir > 0 ? '−' : '+';
+    return '<div class="sym">y(x,t) = A sin(kx ' + sign + ' ωt + φ₀) &nbsp;&nbsp; v = fλ = λ/T &nbsp;&nbsp; k = 2π/λ &nbsp;&nbsp; ω = 2πf</div>'
+      + '<div class="sub">y = ' + Am.toExponential(3) + ' sin(' + k.toFixed(3) + ' x ' + sign + ' ' + w.toFixed(3) + ' t + ' + state.phi.toFixed(2) + ') m</div>';
+  }
+  if (state.mode === 2 && state.sub2 === 'reflect') {
+    return '<div class="sym">ปลายตรึง: เฟสเปลี่ยน 180° &nbsp;|&nbsp; ปลายอิสระ: เฟสเดิม 0°</div>'
+      + '<div class="sub">กำลังแสดง' + (state.waveForm === 'pulse' ? 'ลูกคลื่น' : 'คลื่นต่อเนื่อง') + ' · ' + (state.endType === 'fixed' ? 'ปลายตรึง y(L) = 0' : 'ปลายอิสระ ความชันที่ปลายเป็นศูนย์') + '</div>';
+  }
+  if (state.mode === 2) {
+    const v1 = state.f * state.lambda;
+    const v2 = v1 * state.n1 / state.n2;
+    const l2 = state.lambda * state.n1 / state.n2;
+    const info = snell(state.n1, state.n2, state.theta1);
+    const sym = 'sinθ₁/sinθ₂ = v₁/v₂ = λ₁/λ₂ = n₂/n₁ &nbsp;&nbsp; f₁ = f₂';
+    if (info.tir) return '<div class="sym">' + sym + '</div><div class="sub">sinθ₂ คำนวณได้เกิน 1 → สะท้อนกลับหมด · f ยังเท่ากับ ' + state.f.toFixed(2) + ' Hz</div>';
+    const left = Math.sin(info.th1) / Math.sin(info.theta2 * Math.PI / 180);
+    return '<div class="sym">' + sym + '</div><div class="sub">ซ้าย = ' + left.toFixed(3) + ' · ขวา = ' + (v1 / v2).toFixed(3) + ' · λ₂ = ' + l2.toFixed(3) + ' m · f = ' + state.f.toFixed(2) + ' Hz ทั้งสองตัวกลาง</div>';
+  }
+  if (state.mode === 3 && state.sub3 === 'inter') {
+    const p = probePoint();
+    return '<div class="sym">ปฏิบัพ: |S₁P−S₂P| = nλ &nbsp;&nbsp; บัพ: |S₁P−S₂P| = (n−½)λ &nbsp;&nbsp; (สนามไกล ≈ d sinθ)</div>'
+      + '<div class="sub">ΔS = ' + p.ds.toFixed(3) + ' m = ' + (p.ds / state.lambda).toFixed(3) + ' λ &nbsp;·&nbsp; d sinθ ≈ ' + p.approx.toFixed(3) + ' m &nbsp;·&nbsp; I/I₀ ≈ ' + p.Irel.toFixed(2) + '</div>';
+  }
+  if (state.mode === 3) {
+    return '<div class="sym">มินิมาช่องเดี่ยว: S sinθ = mλ &nbsp; (m = ±1, ±2, …) &nbsp;&nbsp; I = I₀ [sin(β/2)/(β/2)]²</div>'
+      + '<div class="sub">S/λ = ' + (state.slit / state.lambda).toFixed(2) + ' &nbsp;·&nbsp; β = 2π S sinθ / λ</div>';
+  }
+  if (state.mode === 4) {
+    const s = standingKW(state.system, state.nHarm, state.L, state.v);
+    if (state.system === 'closed') {
+      return '<div class="sym">y = 2A sin(kx) cos(ωt) &nbsp;&nbsp; fₙ = (2n−1) v / (4L) &nbsp;&nbsp; λₙ = 4L/(2n−1)</div>'
+        + '<div class="sub">n = ' + state.nHarm + ' คือฮาร์มอนิกอันดับ ' + (2 * state.nHarm - 1) + ' · fₙ = ' + s.f.toFixed(3) + ' Hz · λₙ = ' + s.lambda.toFixed(3) + ' m</div>';
+    }
+    const name = state.system === 'open' ? 'ท่อเปิดสองปลาย (ปฏิบัพการกระจัดที่ปลาย)' : 'เชือกตรึงสองปลาย';
+    return '<div class="sym">y = ' + (state.system === 'open' ? '2A cos(kx) cos(ωt)' : '2A sin(kx) cos(ωt)') + ' &nbsp;&nbsp; fₙ = n v / (2L) &nbsp;&nbsp; λₙ = 2L/n</div>'
+      + '<div class="sub">' + name + ' · fₙ = ' + s.f.toFixed(3) + ' Hz · λₙ = ' + s.lambda.toFixed(3) + ' m</div>';
+  }
+  const srcX = sourceXAt(state.t);
+  const obsX = state.vo * state.t;
+  const dop = dopplerAt({ v: state.v, f: state.f, vs: state.vs, vo: state.vo, xs: srcX, ys: 0, xo: obsX, yo: 2.4 });
+  if (dop.M > 1) {
+    return '<div class="sym">sinθ = v/vₛ = 1/M &nbsp;&nbsp; (เมื่อ M &gt; 1 ไม่ใช้สูตร f′)</div>'
+      + '<div class="sub">sinθ = ' + state.v.toFixed(2) + ' / ' + Math.abs(state.vs).toFixed(2) + ' = ' + (1 / dop.M).toFixed(3) + ' → θ = ' + dop.mach.toFixed(2) + '°</div>';
+  }
+  const num = dop.voToward >= 0 ? '+ ' + fmt(dop.voToward, 2) : '− ' + fmt(Math.abs(dop.voToward), 2);
+  const den = dop.vsToward >= 0 ? '− ' + fmt(dop.vsToward, 2) : '+ ' + fmt(Math.abs(dop.vsToward), 2);
+  return '<div class="sym">f′ = f (v ± vₒ)/(v ∓ vₛ) &nbsp;&nbsp; เครื่องหมายคิดจากทิศเข้าหากันตามแนวสายตา</div>'
+    + '<div class="sub">f′ = ' + state.f.toFixed(2) + ' × (' + state.v.toFixed(2) + ' ' + num + ') / (' + state.v.toFixed(2) + ' ' + den + ') = ' + (dop.fp == null ? 'ไม่นิยาม' : dop.fp.toFixed(3) + ' Hz') + '</div>';
+}
+
+function analysisHTML() {
+  const rows = [];
+  if (state.mode === 1) {
+    const cls = state.waveClass === 'em' ? 'คลื่นแม่เหล็กไฟฟ้า (ไม่ต้องใช้ตัวกลาง)' : 'คลื่นกล (ต้องอาศัยตัวกลาง)';
+    const kind = (state.waveClass === 'em' || state.waveKind === 'transverse') ? 'ตามขวาง: ทิศสั่นตั้งฉากกับทิศคลื่น' : 'ตามยาว: ทิศสั่นขนานกับทิศคลื่น';
+    rows.push(['การจำแนก', cls]);
+    rows.push(['ทิศการสั่น', kind]);
+    rows.push(['A', (state.A / 100).toExponential(2) + ' m  (' + state.A.toFixed(1) + ' cm)']);
+    rows.push(['ทิศทาง', state.dir > 0 ? 'ไปทาง +x สมการ kx − ωt' : 'ไปทาง −x สมการ kx + ωt']);
+    rows.push('จุดสีทองอยู่ที่ x คงที่ เปลี่ยนเฉพาะการกระจัด');
+  } else if (state.mode === 2 && state.sub2 === 'reflect') {
+    rows.push(['เฟสเมื่อสะท้อน', state.endType === 'fixed' ? '180° (กลับด้าน)' : '0° (ไม่กลับด้าน)']);
+    rows.push(['เงื่อนไขปลาย', state.endType === 'fixed' ? 'ย(L) = 0 เป็นบัพ' : 'ปลายเป็นปฏิบัพ']);
+    rows.push(['รูปแบบ', state.waveForm === 'pulse' ? 'ลูกคลื่นเดี่ยว' : 'คลื่นต่อเนื่อง → คลื่นนิ่ง']);
+    rows.push('เปิดหน้าคลื่นเพื่อแยกเส้นตกกระทบ (เขียวน้ำทะเล) กับเส้นสะท้อน (ชมพู)');
+  } else if (state.mode === 2) {
+    const info = snell(state.n1, state.n2, state.theta1);
+    const v1 = state.f * state.lambda;
+    const v2 = v1 * state.n1 / state.n2;
+    rows.push(['θ₁', state.theta1.toFixed(0) + '°']);
+    rows.push(['θ₂', info.tir ? 'ไม่มี (สะท้อนกลับหมด)' : info.theta2.toFixed(2) + '°']);
+    rows.push(['มุมวิกฤต θc', info.thetaC == null ? 'ไม่มี เพราะ n₁ ≤ n₂' : info.thetaC.toFixed(2) + '°']);
+    rows.push(['v₂/v₁', fmt(v2 / v1, 3)]);
+    rows.push(['λ₂/λ₁', fmt(state.n1 / state.n2, 3)]);
+    rows.push('f ถูกกำหนดโดยแหล่งกำเนิด จึงเท่ากันทั้งสองตัวกลาง');
+  } else if (state.mode === 3 && state.sub3 === 'inter') {
+    const p = probePoint();
+    rows.push(['ΔS = |S₁P − S₂P|', p.ds.toFixed(3) + ' m']);
+    rows.push(['ΔS/λ', (p.ds / state.lambda).toFixed(3)]);
+    rows.push(['Δφ', (p.dphi).toFixed(2) + ' rad (' + (p.dphi * 180 / Math.PI).toFixed(1) + '°)']);
+    rows.push(['d sinθ (สนามไกล)', p.approx.toFixed(3) + ' m']);
+    rows.push(['การซ้อนทับ ณ P', p.kind]);
+    rows.push(['I/I₀', p.Irel.toFixed(2) + '  (สูงสุด 4 ที่ปฏิบัพ)']);
+    rows.push(['d/λ', (state.d / state.lambda).toFixed(2)]);
+    rows.push('พลังงานไม่หายที่บัพ ไปรวมที่ปฏิบัพแทน');
+  } else if (state.mode === 3) {
+    const ratio = state.slit / state.lambda;
+    let spread = 'S ใกล้เคียง λ เลี้ยวเบนชัด';
+    if (ratio > 3) spread = 'S กว้างกว่า λ มาก เลี้ยวเบนน้อย';
+    if (ratio <= 1) spread = 'S ≤ λ เลี้ยวเบนกว้าง มินิมาแรกอยู่นอกฉากหรือที่ขอบ 90°';
+    rows.push(['S/λ', ratio.toFixed(2)]);
+    rows.push(['การเลี้ยวเบน', spread]);
+    rows.push(['มินิมาแรก', ratio <= 1 ? 'ไม่มีบนฉาก' : ('θ ≈ ' + (Math.asin(clamp(state.lambda / state.slit, -1, 1)) * 180 / Math.PI).toFixed(1) + '°')]);
+    rows.push('ทุกจุดในช่องเป็นแหล่งคลื่นวงกลมย่อยตามหลักฮอยเกนส์');
+  } else if (state.mode === 4) {
+    const nodes = nodePositions(state.system, state.nHarm, state.L);
+    const antis = antiPositions(state.system, state.nHarm, state.L);
+    const s = standingKW(state.system, state.nHarm, state.L, state.v);
+    rows.push(['ตำแหน่งบัพ N (m)', nodes.map(function (x) { return x.toFixed(2); }).slice(0, 8).join(', ')]);
+    rows.push(['ตำแหน่งปฏิบัพ AN (m)', antis.map(function (x) { return x.toFixed(2); }).slice(0, 8).join(', ')]);
+    rows.push(['จำนวนบัพ / ปฏิบัพ', nodes.length + ' / ' + antis.length]);
+    if (state.system === 'closed') rows.push(['ฮาร์มอนิก', 'อันดับ ' + (2 * state.nHarm - 1) + ' (เลขคี่เท่านั้น)']);
+    else rows.push(['จำนวนท้อง', state.system === 'string' ? String(state.nHarm) : String(state.nHarm)]);
+    rows.push(['ระยะบัพที่ถัดกัน λₙ/2', nodes.length < 2 ? 'มีบัพเดียวในระบบนี้' : (s.lambda / 2).toFixed(3) + ' m']);
+  } else {
+    const srcX = sourceXAt(state.t);
+    const obsX = state.vo * state.t;
+    const dop = dopplerAt({ v: state.v, f: state.f, vs: state.vs, vo: state.vo, xs: srcX, ys: 0, xo: obsX, yo: 2.4 });
+    rows.push(['ระยะแหล่ง–ผู้ฟัง', dop.r.toFixed(2) + ' m']);
+    rows.push(['สถานะ', dop.M > 1 ? 'เกิดคลื่นกระแทก (M > 1)' : (dop.approaching ? 'เข้าใกล้ (f′ สูงขึ้น)' : (dop.receding ? 'ห่างออก (f′ ลดลง)' : 'เทียบกันแล้วหยุดนิ่งตามแนวสายตา'))]);
+    rows.push(['vₛ ตามแนวเข้าหาผู้ฟัง', fmt(dop.vsToward, 2) + ' m/s']);
+    rows.push(['vₒ ตามแนวเข้าหาแหล่ง', fmt(dop.voToward, 2) + ' m/s']);
+    rows.push(['M = |vₛ|/v', dop.M.toFixed(3)]);
+    rows.push(['มุมมัค', dop.mach == null ? 'ยังไม่เกิด (M ≤ 1)' : dop.mach.toFixed(2) + '°']);
+    if (state.vs > 0 && state.vs < state.v) rows.push(['λ ด้านหน้าโดยประมาณ', fmt((state.v - state.vs) / state.f, 2) + ' m']);
+  }
+  return rows.map(function (r) {
+    if (typeof r === 'string') return '<p class="note">' + r + '</p>';
+    return '<div class="row"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>';
+  }).join('');
+}
+
+function misconHTML() {
+  if (state.mode === 1) {
+    if (state.waveClass === 'em') return '<b>คลื่นแม่เหล็กไฟฟ้าไม่ต้องอาศัยตัวกลาง</b> และเป็นคลื่นตามขวางเสมอ สนามสั่นตั้งฉากกับทิศที่คลื่นเคลื่อนที่ สิ่งที่ส่งไปคือพลังงานของสนาม ไม่ใช่อนุภาคของตัวกลาง';
+    return '<b>อนุภาคของตัวกลางไม่ได้เคลื่อนที่ไปกับคลื่น</b> จุดสีทองสั่นกลับไปกลับมารอบตำแหน่งสมดุล x คงที่ มีเพียงพลังงานและรูปแบบการสั่นที่ถ่ายโอนไป ตามแนวคลื่น';
+  }
+  if (state.mode === 2 && state.sub2 === 'refract') {
+    const info = snell(state.n1, state.n2, state.theta1);
+    const extra = info.tir ? ' ตอนนี้มุมตกกระทบเกินมุมวิกฤต จึงสะท้อนกลับหมด' : '';
+    return '<b>เมื่อเปลี่ยนตัวกลาง ความถี่ไม่เปลี่ยน</b> f ขึ้นกับแหล่งกำเนิดเท่านั้น ที่เปลี่ยนคือ v และ λ โดย λ₂/λ₁ = v₂/v₁ ค่า f สีทองบนภาพจึงเท่ากันทั้งสองด้าน' + extra;
+  }
+  if (state.mode === 2) {
+    if (state.endType === 'fixed') return '<b>ปลายตรึงสะท้อนกลับหัว</b> เฟสเปลี่ยน 180° เพราะปลายขยับไม่ได้ คลื่นสะท้อนจึงกลับด้านเมื่อเทียบกับคลื่นตกกระทบ';
+    return '<b>ปลายอิสระไม่กลับหัว</b> เฟสคงเดิม 0° ปลายเชือกขยับได้อย่างอิสระ จึงเป็นปฏิบัพ';
+  }
+  if (state.mode === 3 && state.sub3 === 'diffr') {
+    return '<b>ช่องแคบทำให้เลี้ยวเบนมาก</b> ตามหลักฮอยเกนส์ ทุกจุดในช่องเปิดเป็นแหล่งคลื่นวงกลมใหม่ ถ้า S ใหญ่กว่า λ มาก คลื่นแทบไม่บานออก';
+  }
+  if (state.mode === 3) {
+    return '<b>บัพที่หักล้างกันไม่ได้ทำให้พลังงานหาย</b> พลังงานย้ายไปอยู่ที่แนวปฏิบัพ ความเข้มสูงสุดเป็น 4 เท่าของแหล่งเดียว สอดคล้องกับการอนุรักษ์พลังงาน';
+  }
+  if (state.mode === 4) {
+    if (state.system !== 'string') return '<b>เสียงในท่อเป็นคลื่นตามยาว</b> กราฟด้านบนบอกขนาดการกระจัดตามตำแหน่งเท่านั้น อนุภาคอากาศสั่นไปมาตามแนวท่อ บัพการกระจัดคือจุดที่อากาศแทบไม่ขยับ';
+    return '<b>บัพไม่ใช่ตำแหน่งที่ไม่มีคลื่น</b> คลื่นสองขบวนสวนทางกันหักล้างกันพอดีตลอดเวลา พลังงานสลับไประหว่างพลังงานจลน์และศักย์ที่ปฏิบัพ';
+  }
+  const srcX = sourceXAt(state.t);
+  const dop = dopplerAt({ v: state.v, f: state.f, vs: state.vs, vo: state.vo, xs: srcX, ys: 0, xo: state.vo * state.t, yo: 2.4 });
+  if (dop.M > 1) return '<b>เมื่อ vₛ &gt; v เกิดหน้าคลื่นกระแทกรูปกรวย</b> มุมมัคได้จาก sinθ = v/vₛ = 1/M แหล่งกำเนิดวิ่งนำหน้าคลื่นของตัวเอง สูตรดอปเพลอร์ธรรมดาใช้ไม่ได้ในภาวะนี้';
+  if (Math.abs(state.vs) < 0.05 && Math.abs(state.vo) < 0.05) return '<b>ถ้ายืนนิ่งทั้งคู่ f′ = f</b> หน้าคลื่นเป็นวงกลมสมมาตร ลองเลื่อน vₛ ให้แหล่งวิ่งเข้าหาผู้ฟัง จะเห็นหน้าคลื่นด้านหน้าชิดกันและความถี่ปรากฏสูงขึ้น';
+  if (dop.note) return '<b>' + dop.note + '</b>';
+  if (dop.approaching) return '<b>เมื่อเข้าใกล้กัน f′ สูงขึ้น</b> หน้าคลื่นด้านหน้าถูกบีบให้ชิด ความยาวคลื่นสั้นลง แต่ความเร็วคลื่นในตัวกลางยังเท่าเดิม';
+  return '<b>เมื่อห่างออกจากกัน f′ ต่ำลง</b> หน้าคลื่นด้านหลังห่างกัน ความยาวคลื่นยาวขึ้น ผู้ฟังได้ยินเสียงทุ้มลง';
+}
+
+function selfTest() {
+  const errors = [];
+  const L = Math.max(6, 2 * 2.5);
+  const yFixed = continuousParts(L, { lambda: 2, f: 1, A: 1, endType: 'fixed', t: 0.37, L: L }).sum;
+  if (Math.abs(yFixed) > 1e-6) errors.push('fixed');
+  const eps = 1e-4;
+  const y1 = continuousParts(L, { lambda: 2, f: 1, A: 1, endType: 'free', t: 0.2, L: L }).sum;
+  const y0 = continuousParts(L - eps, { lambda: 2, f: 1, A: 1, endType: 'free', t: 0.2, L: L }).sum;
+  if (Math.abs((y1 - y0) / eps) > 1e-3) errors.push('free');
+  const s = snell(1, 1.5, 30);
+  if (!s.theta2 || Math.abs(s.theta2 - 19.47122063) > 1e-3) errors.push('snell');
+  const d1 = dopplerAt({ v: 10, f: 2, vs: 5, vo: 0, xs: -10, ys: 0, xo: 0, yo: 0 });
+  if (!d1.fp || Math.abs(d1.fp - 4) > 1e-6) errors.push('dop-toward');
+  const d2 = dopplerAt({ v: 10, f: 2, vs: 5, vo: 0, xs: 10, ys: 0, xo: 0, yo: 0 });
+  if (!d2.fp || Math.abs(d2.fp - 20 / 15) > 1e-6) errors.push('dop-away');
+  const sk = standingKW('string', 2, 4, 10);
+  if (Math.abs(sk.f - 2.5) > 1e-9 || Math.abs(sk.lambda - 4) > 1e-9) errors.push('stand');
+  const yNode = 2 * Math.sin(sk.k * 0) * Math.cos(0);
+  if (Math.abs(yNode) > 1e-9) errors.push('node');
+  if (Math.abs(Math.asin(0.5) * 180 / Math.PI - 30) > 1e-6) errors.push('mach');
+  document.getElementById('selftest').textContent = errors.length ? errors.join(',') : 'ok';
+}
+
+function loop(ts) {
+  requestAnimationFrame(loop);
+  if (!sim.lastTs) sim.lastTs = ts;
+  let dt = (ts - sim.lastTs) / 1000;
+  sim.lastTs = ts;
+  dt = clamp(dt, 0, 0.05);
+  if (state.playing) {
+    state.t += dt * state.speed;
+    if (state.mode === 5) stepDoppler(dt * state.speed);
+    recordY();
+  }
+  drawSim();
+  drawGraph();
+  updatePanels();
+}
+
+document.body.addEventListener('click', function (e) {
+  const modeBtn = e.target.closest('#modes button');
+  if (modeBtn) { setMode(+modeBtn.dataset.mode); return; }
+  const speedBtn = e.target.closest('#speeds button');
+  if (speedBtn) { state.speed = +speedBtn.dataset.speed; syncSeg(); return; }
+  const segBtn = e.target.closest('.seg button');
+  if (segBtn && !segBtn.disabled) {
+    const key = segBtn.parentElement.dataset.key;
+    if (key === 'graph') state.graph = segBtn.dataset.val;
+    else if (key === 'dir') state.dir = +segBtn.dataset.val;
+    else state[key] = segBtn.dataset.val;
+    if (key === 'waveClass' && state.waveClass === 'em') state.waveKind = 'transverse';
+    sim.patternKey = '';
+    syncSeg();
+    applyVisibility();
+    syncLabels();
+  }
+});
+
+document.body.addEventListener('input', function (e) {
+  if (e.target.type === 'range') {
+    readSliders();
+    if (state.mode <= 3) coupleTraveling(e.target.id);
+    if (state.mode === 5) resetPass();
+    sim.patternKey = '';
+    syncLabels();
+  }
+});
+
+function setSheet(which, open) {
+  const controls = document.getElementById('sheetControls');
+  const graph = document.getElementById('sheetGraph');
+  if (which === 'controls') controls.classList.toggle('open', open);
+  if (which === 'graph') graph.classList.toggle('open', open);
+  if (open && which === 'controls') graph.classList.remove('open');
+  if (open && which === 'graph') controls.classList.remove('open');
+  const any = controls.classList.contains('open') || graph.classList.contains('open');
+  document.getElementById('scrim').hidden = !any;
+  document.getElementById('btnControls').classList.toggle('on', controls.classList.contains('open'));
+  document.getElementById('btnGraph').classList.toggle('on', graph.classList.contains('open'));
+  document.getElementById('btnControls').setAttribute('aria-expanded', controls.classList.contains('open') ? 'true' : 'false');
+  document.getElementById('btnGraph').setAttribute('aria-expanded', graph.classList.contains('open') ? 'true' : 'false');
+}
+
+document.getElementById('btnControls').addEventListener('click', function () {
+  const open = !document.getElementById('sheetControls').classList.contains('open');
+  setSheet('controls', open);
+});
+document.getElementById('btnGraph').addEventListener('click', function () {
+  const open = !document.getElementById('sheetGraph').classList.contains('open');
+  setSheet('graph', open);
+});
+document.getElementById('scrim').addEventListener('click', function () {
+  setSheet('controls', false);
+  setSheet('graph', false);
+});
+document.body.addEventListener('click', function (e) {
+  const closer = e.target.closest('[data-close]');
+  if (closer) setSheet(closer.dataset.close, false);
+});
+document.getElementById('togP').addEventListener('change', function (e) { state.showParticles = e.target.checked; });
+document.getElementById('togW').addEventListener('change', function (e) { state.showWavefronts = e.target.checked; });
+document.getElementById('btnPlay').addEventListener('click', togglePlay);
+document.getElementById('btnReset').addEventListener('click', resetAnim);
+simCanvas.addEventListener('pointermove', function (e) {
+  const r = simCanvas.getBoundingClientRect();
+  state.pointer = { px: e.clientX - r.left, py: e.clientY - r.top, inside: true };
+});
+simCanvas.addEventListener('pointerleave', function () {
+  if (state.pointer) state.pointer.inside = false;
+});
+window.addEventListener('keydown', function (e) {
+  if (e.target.matches('input, textarea')) return;
+  if (e.key === 'Escape') { setSheet('controls', false); setSheet('graph', false); }
+  if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+  if (e.key === 'r' || e.key === 'R') resetAnim();
+  if ('12345'.indexOf(e.key) >= 0) setMode(+e.key);
+});
+
+syncSeg();
+applyVisibility();
+syncLabels();
+selfTest();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SciVerse | แล็บเสมือนจริง</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="lab">
+
+<nav class="nav" id="nav">
+  <a href="index.html" class="logo"><span class="logo-mark">⚛</span>SciVerse</a>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="index.html" data-nav="home">หน้าแรก</a></li>
+    <li><a href="lessons.html" data-nav="lessons">บทเรียน</a></li>
+    <li><a href="simulations.html" data-nav="sims">จำลอง</a></li>
+    <li><a href="lab.html" data-nav="lab">แล็บ</a></li>
+    <li><a href="exam.html" data-nav="exam">แนวข้อสอบ</a></li>
+    <li><a href="media.html" data-nav="media">สื่อ</a></li>
+    <li><a href="developer.html" data-nav="developer">ผู้พัฒนา</a></li>
+  </ul>
+  <a href="exam.html" class="nav-cta">ทำข้อสอบ <span>↗</span></a>
+  <button class="burger" id="burger" aria-label="เมนู"><span></span><span></span><span></span></button>
+</nav>
+
+<header class="page-hero">
+  <div class="hero-bgword">LAB</div>
+  <svg class="spark spark-star" viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z"/></svg>
+  <span class="pill-badge">🧪 แล็บเสมือนจริง</span>
+  <h1>ทดลอง เก็บข้อมูล วิเคราะห์ผล</h1>
+  <p>เหมือนอยู่ในห้องปฏิบัติการจริง</p>
+</header>
+
+<main class="container">
+  <div class="tabs" id="labTabs">
+    <button class="tab active" data-panel="titration" style="--acc:var(--chem)">🧪 ไทเทรตกรด-เบส</button>
+    <button class="tab" data-panel="pendulum" style="--acc:var(--phy)">⏱️ ลูกตุ้มอย่างง่าย</button>
+  </div>
+
+  <div class="panel lab-panel active" data-panel="titration" style="--acc:var(--chem)">
+    <div class="sim-wrap">
+      <div class="sim-controls card">
+        <h3>การไทเทรตกรด-เบส</h3>
+        <p class="muted small">หาความเข้มข้นของ HCl ปริศนา 25.00 mL ด้วย NaOH 0.100 M</p>
+        <ol class="lab-steps">
+          <li>เลือกอินดิเคเตอร์</li>
+          <li>หยด NaOH ทีละน้อย สังเกตสีและ pH</li>
+          <li>หยุดเมื่อสีเปลี่ยนถาวร = จุดยุติ</li>
+          <li>คำนวณจาก C<sub>กรด</sub>V<sub>กรด</sub> = C<sub>เบส</sub>V<sub>เบส</sub></li>
+        </ol>
+        <div class="var-row"><label>อินดิเคเตอร์</label>
+          <select id="tiInd">
+            <option value="php">ฟีนอล์ฟทาลีน (8.2–10.0)</option>
+            <option value="btb">บรอมไทมอลบลู (6.0–7.6)</option>
+            <option value="mo">เมทิลออเรนจ์ (3.1–4.4)</option>
+          </select></div>
+        <div class="btn-row">
+          <button class="btn sm" data-add="5">+5 mL</button>
+          <button class="btn sm" data-add="1">+1 mL</button>
+          <button class="btn sm" data-add="0.1">+1 หยด</button>
+          <button class="btn sm" id="tiReset">↺ ใหม่</button>
+        </div>
+        <div class="var-row"><label>คำตอบ C<sub>HCl</sub> (mol/L)</label>
+          <div class="row"><input type="number" step="0.001" id="tiAns" placeholder="เช่น 0.085"><button class="btn sm primary" id="tiCheck">ตรวจ</button></div>
+        </div>
+        <div id="tiFeedback"></div>
+      </div>
+      <div class="sim-stage card">
+        <div class="ti-grid">
+          <svg viewBox="0 0 200 420" id="tiSvg">
+            <defs><clipPath id="flaskClip"><path d="M85 290 L85 330 L40 400 Q36 410 48 410 L152 410 Q164 410 160 400 L115 330 L115 290 Z"/></clipPath></defs>
+            <rect x="20" y="0" width="6" height="418" rx="3" fill="#cbd5e1"/>
+            <rect x="10" y="412" width="180" height="8" rx="4" fill="#cbd5e1"/>
+            <rect x="26" y="120" width="68" height="5" rx="2" fill="#94a3b8"/>
+            <rect x="92" y="20" width="16" height="204" rx="3" fill="#f8fafc" stroke="#94a3b8"/>
+            <rect id="tiBur" x="94" y="22" width="12" height="200" fill="rgba(59,130,246,.35)"/>
+            <g stroke="#94a3b8" font-size="8" fill="#64748b" font-family="Prompt">
+              <line x1="108" y1="22" x2="114" y2="22"/><text x="116" y="25" stroke="none">0</text>
+              <line x1="108" y1="62" x2="114" y2="62"/><text x="116" y="65" stroke="none">10</text>
+              <line x1="108" y1="102" x2="114" y2="102"/><text x="116" y="105" stroke="none">20</text>
+              <line x1="108" y1="142" x2="114" y2="142"/><text x="116" y="145" stroke="none">30</text>
+              <line x1="108" y1="182" x2="114" y2="182"/><text x="116" y="185" stroke="none">40</text>
+              <line x1="108" y1="222" x2="114" y2="222"/><text x="116" y="225" stroke="none">50</text>
+            </g>
+            <path d="M96 224 L104 224 L101 258 L99 258 Z" fill="#cbd5e1"/>
+            <rect x="88" y="232" width="24" height="6" rx="2" fill="#f59e0b"/>
+            <circle id="tiDrop" cx="100" cy="262" r="3" fill="#60a5fa"/>
+            <g id="tiFlask">
+              <rect id="tiLiquid" clip-path="url(#flaskClip)" x="30" y="372" width="140" height="100" fill="rgba(226,232,240,.6)"/>
+              <path d="M85 290 L85 330 L40 400 Q36 410 48 410 L152 410 Q164 410 160 400 L115 330 L115 290 Z" fill="rgba(148,163,184,.08)" stroke="#94a3b8" stroke-width="2"/>
+            </g>
+          </svg>
+          <canvas class="stage" id="tiChart"></canvas>
+        </div>
+        <div class="readout">
+          <div><small>NaOH ที่ใช้</small><b id="tiV">0.00 mL</b></div>
+          <div><small>pH</small><b id="tiPH">-</b></div>
+          <div><small>สีสารละลาย</small><b id="tiColor">-</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel lab-panel" data-panel="pendulum" style="--acc:var(--phy)">
+    <div class="sim-wrap">
+      <div class="sim-controls card">
+        <h3>หาค่า g ด้วยลูกตุ้มอย่างง่าย</h3>
+        <p class="muted small">ฟิสิกส์ · การเคลื่อนที่แบบฮาร์มอนิกอย่างง่าย</p>
+        <ol class="lab-steps">
+          <li>ตั้งความยาวเชือก L</li>
+          <li>กด “จับเวลา 10 รอบ” (เล่นเร็ว 4 เท่า)</li>
+          <li>เปลี่ยน L แล้วทำซ้ำอย่างน้อย 3 ค่า</li>
+          <li>ใช้ความชันกราฟ T² กับ L หาค่า g</li>
+        </ol>
+        <div class="var-row"><label>ความยาวเชือก L <b><span id="pdLOut">1.0</span> m</b></label><input type="range" id="pdL" min="0.2" max="2" step="0.1" value="1.0"></div>
+        <div class="var-row"><label>สถานที่ทดลอง</label>
+          <select id="pdPlace">
+            <option value="9.8">🌍 โลก</option>
+            <option value="1.62">🌙 ดวงจันทร์</option>
+            <option value="mystery">❓ ดาวปริศนา</option>
+          </select></div>
+        <div class="btn-row">
+          <button class="btn sm" id="pdStart">▶ แกว่ง</button>
+          <button class="btn sm primary" id="pdRecord">⏱ จับเวลา 10 รอบ</button>
+          <button class="btn sm" id="pdClear">ล้างข้อมูล</button>
+        </div>
+        <div class="formula-box sm">T = 2π√(L/g) → T² = (4π²/g)·L</div>
+      </div>
+      <div class="sim-stage card">
+        <div class="pd-grid">
+          <canvas class="stage" id="pdCanvas"></canvas>
+          <canvas class="stage" id="pdChart"></canvas>
+        </div>
+        <table class="data" id="pdTable">
+          <thead><tr><th>ครั้งที่</th><th>L (m)</th><th>เวลา 10 รอบ (s)</th><th>T (s)</th><th>T² (s²)</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div id="pdResult"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <a href="index.html" class="logo"><span class="logo-mark">⚛</span>SciVerse</a>
+    <p>เนื้อหาสรุปอ้างอิงตามหลักสูตรรายวิชาเพิ่มเติม สสวท.</p>
+    <div class="footer-links">
+      <a href="https://www.ipst.ac.th" target="_blank" rel="noopener">สสวท.</a>
+      <a href="https://www.scimath.org" target="_blank" rel="noopener">SciMath</a>
+    </div>
+  </div>
+  <p class="copy">© SciVerse</p>
+</footer>
+
+<script src="data.js"></script>
+<script src="physics-curriculum.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

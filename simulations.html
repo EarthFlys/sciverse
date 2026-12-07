@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SciVerse | ห้องจำลองสถานการณ์</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="sims">
+
+<nav class="nav" id="nav">
+  <a href="index.html" class="logo"><span class="logo-mark">⚛</span>SciVerse</a>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="index.html" data-nav="home">หน้าแรก</a></li>
+    <li><a href="lessons.html" data-nav="lessons">บทเรียน</a></li>
+    <li><a href="simulations.html" data-nav="sims">จำลอง</a></li>
+    <li><a href="lab.html" data-nav="lab">แล็บ</a></li>
+    <li><a href="exam.html" data-nav="exam">แนวข้อสอบ</a></li>
+    <li><a href="media.html" data-nav="media">สื่อ</a></li>
+    <li><a href="developer.html" data-nav="developer">ผู้พัฒนา</a></li>
+  </ul>
+  <a href="exam.html" class="nav-cta">ทำข้อสอบ <span>↗</span></a>
+  <button class="burger" id="burger" aria-label="เมนู"><span></span><span></span><span></span></button>
+</nav>
+
+<header class="page-hero">
+  <div class="hero-bgword">SIMULATION</div>
+  <svg class="spark spark-star" viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z"/></svg>
+  <span class="pill-badge">🎛️ ห้องจำลอง</span>
+  <h1>ปรับค่า แล้วดูผลแบบเรียลไทม์</h1>
+  <p>เห็นภาพสิ่งที่สมการบอก ด้วยการจำลองที่เล่นได้จริง</p>
+</header>
+
+<main class="container">
+  <div class="tabs" id="simTabs">
+    <button class="tab active" data-panel="g4" style="--acc:var(--phy)">⚛️ ฟิสิกส์ ม.4</button>
+    <button class="tab" data-panel="g5" style="--acc:var(--phy)">⚛️ ฟิสิกส์ ม.5</button>
+    <button class="tab" data-panel="g6" style="--acc:var(--phy)">⚛️ ฟิสิกส์ ม.6</button>
+    <button class="tab" data-panel="chemistry" style="--acc:var(--chem)">🧪 เคมี</button>
+    <button class="tab" data-panel="biology" style="--acc:var(--bio)">🧬 ชีววิทยา</button>
+  </div>
+
+  <div class="panel sim-panel active" data-panel="g4" style="--acc:var(--phy)">
+    <div class="chap-block"><h3 class="chap-h"><span>เล่ม 1 · บทที่ 1</span> ธรรมชาติและพัฒนาการทางฟิสิกส์</h3><div class="sim-grid">
+        <a href="sim.html?id=measure" class="sim-card card">
+          <div class="sim-icon">📏</div>
+          <h3>การวัดและความคลาดเคลื่อน</h3>
+          <p class="muted small">วัดซ้ำหลายครั้ง หาค่าเฉลี่ย x̄ และความคลาดเคลื่อน Δx = (xmax − xmin)/2</p>
+          <span class="sim-badge">ปรับค่าดูผล</span>
+        </a></div></div><div class="chap-block"><h3 class="chap-h"><span>เล่ม 1 · บทที่ 2</span> การเคลื่อนที่แนวตรง</h3><div class="sim-grid">
+        <a href="sim.html?id=linear" class="sim-card card">
+          <div class="sim-icon">🏎️</div>
+          <h3>การเคลื่อนที่แนวตรงด้วยความเร่งคงตัว</h3>
+          <p class="muted small">ดูกราฟ x–t และ v–t พร้อมการเคลื่อนที่ของรถ  v = u + at · Δx = ut + ½at²</p>
+          <span class="sim-badge">เคลื่อนไหว</span>
+        </a></div></div><div class="chap-block"><h3 class="chap-h"><span>เล่ม 1 · บทที่ 3</span> แรงและกฎการเคลื่อนที่</h3><div class="sim-grid">
+        <a href="sim.html?id=force" class="sim-card card">
+          <div class="sim-icon">⛰️</div>
+          <h3>แรงเสียดทานบนพื้นเอียง</h3>
+          <p class="muted small">วิเคราะห์แรงบนวัตถุบนพื้นเอียง: น้ำหนัก แรงตั้งฉาก แรงเสียดทานสถิตและจลน์</p>
+          <span class="sim-badge">เคลื่อนไหว</span>
+        </a></div></div><div class="chap-block"><h3 class="chap-h"><span>เล่ม 2 · บทที่ 4</span> สมดุลกล</h3><div class="sim-grid">
+        <a href="sim.html?id=equilibrium" class="sim-card card">
+          <div class="sim-icon">⚖️</div>
+          <h3>คานและโมเมนต์ของแรง</h3>
+          <p class="muted small">สมดุลต่อการหมุน ΣM = 0  ·  M = F × ระยะตั้งฉาก</p>
+          <span class="sim-badge">ปรับค่าดูผล</span>
+        </a></div></div><div class="chap-block"><h3 class="chap-h"><span>เล่ม 2 · บทที่ 5</span> งานและพลังงาน</h3><div class="sim-grid">
+        <a href="sim.html?id=energy" class="sim-card card">
+          <div class="sim-icon">🎢</div>
+          <h3>การอนุรักษ์พลังงานกล</h3>
+          <p class="muted small">วัตถุไถลบนรางโค้ง: Ek + Ep = ค่าคงตัว (ไม่มีแรงต้าน) · ใส่แรงต้านเพื่อดูพลังงานสูญเสีย</p>
+          <span class="sim-badge">เคลื่อนไหว</span>
+        </a></div></div><div class="chap-block"><h3 class="chap-h"><span>เล่ม 2 · บทที่ 6</span> โมเมนตัมและการชน</h3><div class="sim-grid">
+        <a href="sim.html?id=collision" class="sim-card card">
+          <div class="sim-icon">💥</div>
+          <h3>การชนในหนึ่งมิติ</h3>
+          <p class="muted small">โมเมนตัมรวมคงตัวเสมอ · ปรับสัมประสิทธิ์การคืนตัว e (0 = ชนติดกัน, 1 = ชนแบบยืดหยุ่น)</p>
+          <span class="sim-badge">เคลื่อนไหว</span>
+        </a></div></div><div class="chap-block"><h3 class="chap-h"><span>เล่ม 2 · บทที่ 7</span> การเคลื่อนที่แนวโค้ง</h3><div class="sim-grid">
+        <a href="sim.html?id=projectile" class="sim-card card">
+          <div class="sim-icon">🎯</div>
+          <h3>โพรเจกไทล์</h3>
+          <p class="muted small">แยกการเคลื่อนที่ 2 แกน: แนวราบความเร็วคงตัว · แนวดิ่งความเร่ง g</p>
+          <span class="sim-badge">เคลื่อนไหว</span>
+        </a>
+        <a href="sim.html?id=circular" class="sim-card card">
+          <div class="sim-icon">🔄</div>
+          <h3>การเคลื่อนที่แบบวงกลม</h3>
+          <p class="muted small">v = ωr · a꜀ = v²/r = ω²r ชี้เข้าหาศูนย์กลางเสมอ · เชื่อมโยงกับ SHM ผ่านภาพฉาย</p>
+          <span class="sim-badge">เคลื่อนไหว</span>
+        </a></div></div>
+  </div>
+  <div class="panel sim-panel" data-panel="g5" style="--acc:var(--phy)">
+    <div class="chap-block"><h3 class="chap-h"><span>เล่ม 3 · บทที่ 8</span> การเคลื่อนที่แบบฮาร์มอนิกอย่างง่าย</h3><div class="sim-grid">
+        <a href="sim.html?id=shm" class="sim-card card">
+          <div class="sim-icon">🌀</div>
+          <h3>มวลติดปลายสปริง (SHM)</h3>
+          <p class="muted small">x = A cos ωt · ω = √(k/m) · พลังงานรวม ½kA² คงที่</p>
+          <span class="sim-badge">เคลื่อนไหว</span>
+        </a></div></div><div class="chap-block"><h3 class="chap-h"><span>เล่ม 3 · บทที่ 9</span> คลื่น</h3><div class="sim-grid">
+        <a href="sim.html?id=waves" class="sim-card card">
+          <div class="sim-icon">🌊</div>
+          <h3>การแทรกสอดของคลื่นน้ำจากแหล่งกำเนิดอาพันธ์</h3>
+          <p class="muted small">ตำแหน่งปฏิบัพ: |S₁P − S₂P| = nλ · ตำแหน่งบัพ: (n − ½)λ (แหล่งกำเนิดเฟสตรงกัน)</p>
+          <span class="sim-badge">เคลื่อนไหว</span>
+        </a></div></div><div class="chap-block"><h3 class="chap-h"><span>เล่ม 3 · บทที่ 10</span> แสงเชิงคลื่น</h3><div class="sim-grid">
+        <a href="sim.html?id=doubleslit" class="sim-card card">
+          <div class="sim-icon">🌈</div>
+          <h3>การแทรกสอดและเลี้ยวเบนของแสง</h3>
+          <p class="muted small">สลิตคู่: Δy = λL/d · เอนเวโลปจากการเลี้ยวเบนสลิตเดี่ยว: a sinθ = nλ</p>
+          <span class="sim-badge">ปรับค่าดูผล</span>
+        </a></div></div><div class="chap-block"><h3 class="chap-h"><span>เล่ม 3 · บทที่ 11</span> แสงเชิงรังสี</h3><div class="sim-grid">
+        <a href="sim.html?id=refraction" class="sim-card card">
+          <div class="sim-icon">🔦</div>
+          <h3>การหักเหและการสะท้อนกลับหมด</h3>
+          <p class="muted small">กฎของสเนลล์ n₁ sinθ₁ = n₂ sinθ₂ · มุมวิกฤต sinθc = n₂/n₁</p>
+          <span class="sim-badge">ปรับค่าดูผล</span>
+        </a>
+        <a href="sim.html?id=lens" class="sim-card card">
+          <div class="sim-icon">🔍</div>
+          <h3>เลนส์บาง: การเกิดภาพ</h3>
+          <p class="muted small">1/s + 1/s′ = 1/f · M = −s′/s · f > 0 เลนส์นูน · f < 0 เลนส์เว้า</p>
+          <span class="sim-badge">ปรับค่าดูผล</span>
+        </a></div></div><div class="chap-block"><h3 class="chap-h"><span>เล่ม 4 · บทที่ 12</span> เสียง</h3><div class="sim-grid">
+        <a href="sim.html?id=doppler" class="sim-card card">
+          <div class="sim-icon">🚑</div>
+          <h3>ปรากฏการณ์ดอปเพลอร์และคลื่นกระแทก</h3>
+          <p class="muted small">f′ = f·v/(v ∓ vₛ) · เลขมัค = vₛ/v · sinθ = 1/มัค</p>
+          <span class="sim-badge">เคลื่อนไหว</span>
+        </a>
+        <a href="sim.html?id=pipe" class="sim-card card">
+          <div class="sim-icon">🎺</div>
+          <h3>คลื่นนิ่งในท่ออากาศ</h3>
+          <p class="muted small">ท่อปลายปิดข้างเดียว fₙ = nv/4L (n = 1, 3, 5, …) · ท่อปลายเปิดสองข้าง fₙ = nv/2L (n = 1, 2, 3, …)</p>
+          <span class="sim-badge">เคลื่อนไหว</span>
+        </a></div></div><div class="chap-block"><h3 class="chap-h"><span>เล่ม 4 · บทที่ 13</span> ไฟฟ้าสถิต</h3><div class="sim-grid">
+        <a href="sim.html?id=efield" class="sim-card card">
+          <div class="sim-icon">⚡</div>
+          <h3>สนามไฟฟ้าและกฎของคูลอมบ์</h3>
+          <p class="muted small">F = kq₁q₂/r² · E = kQ/r² · ลูกศรแสดงทิศทางของสนามไฟฟ้าลัพธ์</p>
+          <span class="sim-badge">ปรับค่าดูผล</span>
+        </a>
+        <a href="sim.html?id=capacitor" class="sim-card card">
+          <div class="sim-icon">🔋</div>
+          <h3>ตัวเก็บประจุแบบแผ่นขนาน</h3>
+          <p class="muted small">C = κε₀A/d · Q = CΔV · U = ½QΔV</p>
+          <span class="sim-badge">ปรับค่าดูผล</span>
+        </a></div></div><div class="chap-block"><h3 class="chap-h"><span>เล่ม 4 · บทที่ 14</span> ไฟฟ้ากระแส</h3><div class="sim-grid">
+        <a href="sim.html?id=circuit" class="sim-card card">
+          <div class="sim-icon">🔌</div>
+          <h3>วงจรไฟฟ้ากระแสตรง</h3>
+          <p class="muted small">ε = ΔV + Ir · ต่ออนุกรม R = R₁+R₂ · ต่อขนาน 1/R = 1/R₁+1/R₂</p>
+          <span class="sim-badge">เคลื่อนไหว</span>
+        </a></div></div>
+  </div>
+  <div class="panel sim-panel" data-panel="g6" style="--acc:var(--phy)">
+    <div class="chap-block"><h3 class="chap-h"><span>เล่ม 5 · บทที่ 15</span> แม่เหล็กไฟฟ้า</h3><div class="sim-grid">
+        <a href="sim.html?id=lorentz" class="sim-card card">
+          <div class="sim-icon">🧲</div>
+          <h3>อนุภาคมีประจุในสนามแม่เหล็ก</h3>
+          <p class="muted small">F = qvB sinθ · r = mv/(qB) · สนามพุ่งเข้าหน้าจอ (×)</p>
+          <span class="sim-badge">เคลื่อนไหว</span>
+        </a>
+        <a href="sim.html?id=acgen" class="sim-card card">
+          <div class="sim-icon">〰️</div>
+          <h3>เครื่องกำเนิดไฟฟ้ากระแสสลับและหม้อแปลง</h3>
+          <p class="muted small">ε = NBAω sinωt · V_rms = V₀/√2 · V₂/V₁ = N₂/N₁</p>
+          <span class="sim-badge">เคลื่อนไหว</span>
+        </a></div></div><div class="chap-block"><h3 class="chap-h"><span>เล่ม 5 · บทที่ 16</span> ความร้อนและแก๊ส</h3><div class="sim-grid">
+        <a href="sim.html?id=heating" class="sim-card card">
+          <div class="sim-icon">🔥</div>
+          <h3>กราฟการให้ความร้อนแก่น้ำ</h3>
+          <p class="muted small">Q = mcΔT (อุณหภูมิเปลี่ยน) · Q = mL (เปลี่ยนสถานะ ไม่เปลี่ยนอุณหภูมิ)</p>
+          <span class="sim-badge">เคลื่อนไหว</span>
+        </a>
+        <a href="sim.html?id=gasbox" class="sim-card card">
+          <div class="sim-icon">🎈</div>
+          <h3>แก๊สอุดมคติและทฤษฎีจลน์</h3>
+          <p class="muted small">PV = nRT · Ēk = (3/2)k_BT · v_rms = √(3RT/M)</p>
+          <span class="sim-badge">เคลื่อนไหว</span>
+        </a></div></div><div class="chap-block"><h3 class="chap-h"><span>เล่ม 5 · บทที่ 17</span> ของแข็งและของเหลว</h3><div class="sim-grid">
+        <a href="sim.html?id=buoyancy" class="sim-card card">
+          <div class="sim-icon">🚢</div>
+          <h3>แรงลอยตัวและหลักของอาร์คิมีดีส</h3>
+          <p class="muted small">F_B = ρ_f V_จม g · ลอยเมื่อ ρ_วัตถุ < ρ_ของเหลว</p>
+          <span class="sim-badge">เคลื่อนไหว</span>
+        </a>
+        <a href="sim.html?id=bernoulli" class="sim-card card">
+          <div class="sim-icon">💧</div>
+          <h3>สมการความต่อเนื่องและสมการแบร์นูลลี</h3>
+          <p class="muted small">A₁v₁ = A₂v₂ · P + ½ρv² + ρgh = ค่าคงตัว</p>
+          <span class="sim-badge">เคลื่อนไหว</span>
+        </a>
+        <a href="sim.html?id=stress" class="sim-card card">
+          <div class="sim-icon">🏗️</div>
+          <h3>ความเค้น ความเครียด และมอดุลัสของยัง</h3>
+          <p class="muted small">σ = F/A · ε = ΔL/L₀ · Y = σ/ε</p>
+          <span class="sim-badge">ปรับค่าดูผล</span>
+        </a></div></div><div class="chap-block"><h3 class="chap-h"><span>เล่ม 6 · บทที่ 18</span> คลื่นแม่เหล็กไฟฟ้า</h3><div class="sim-grid">
+        <a href="sim.html?id=emspectrum" class="sim-card card">
+          <div class="sim-icon">📡</div>
+          <h3>สเปกตรัมคลื่นแม่เหล็กไฟฟ้า</h3>
+          <p class="muted small">c = fλ · E = hf = hc/λ · เลื่อนความยาวคลื่นเพื่อดูย่านต่าง ๆ</p>
+          <span class="sim-badge">ปรับค่าดูผล</span>
+        </a></div></div><div class="chap-block"><h3 class="chap-h"><span>เล่ม 6 · บทที่ 19</span> ฟิสิกส์อะตอม</h3><div class="sim-grid">
+        <a href="sim.html?id=photoelectric" class="sim-card card">
+          <div class="sim-icon">💡</div>
+          <h3>ปรากฏการณ์โฟโตอิเล็กทริก</h3>
+          <p class="muted small">E_k,max = hf − φ · eV_s = E_k,max · f₀ = φ/h</p>
+          <span class="sim-badge">เคลื่อนไหว</span>
+        </a>
+        <a href="sim.html?id=bohr" class="sim-card card">
+          <div class="sim-icon">⚛️</div>
+          <h3>แบบจำลองอะตอมของบอร์และสเปกตรัมไฮโดรเจน</h3>
+          <p class="muted small">Eₙ = −13.6/n² eV · hf = E_i − E_f · 1/λ = R_H(1/n_f² − 1/n_i²)</p>
+          <span class="sim-badge">เคลื่อนไหว</span>
+        </a></div></div><div class="chap-block"><h3 class="chap-h"><span>เล่ม 6 · บทที่ 20</span> ฟิสิกส์นิวเคลียร์และฟิสิกส์อนุภาค</h3><div class="sim-grid">
+        <a href="sim.html?id=decay" class="sim-card card">
+          <div class="sim-icon">☢️</div>
+          <h3>การสลายของนิวเคลียสกัมมันตรังสี</h3>
+          <p class="muted small">N = N₀e^(−λt) · T½ = ln2/λ · A = λN</p>
+          <span class="sim-badge">เคลื่อนไหว</span>
+        </a></div></div>
+  </div>
+
+  <!-- Chemistry Panel -->
+  <div class="panel sim-panel" data-panel="chemistry" style="--acc:var(--chem)">
+    <div class="sim-grid">
+      <a href="simulations/gas.html" class="sim-card card" target="_blank">
+        <div class="sim-icon">🎈</div>
+        <h3>แก๊สในภาชนะ</h3>
+        <p class="muted small">ทฤษฎีจลน์ PV=nRT ความดัน อุณหภูมิ ปริมาตร</p>
+        <span class="sim-badge">Built-in</span>
+      </a>
+      <a href="lab.html" class="sim-card card">
+        <div class="sim-icon">🧪</div>
+        <h3>ไทเทรตกรด-เบส</h3>
+        <p class="muted small">กรด-เบส pH โค้งไทเทรต จุดเทียบเท่า อินดิเคเตอร์</p>
+        <span class="sim-badge">Lab Sim</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Biology Panel -->
+  <div class="panel sim-panel" data-panel="biology" style="--acc:var(--bio)">
+    <div class="sim-grid">
+      <a href="simulations/punnett.html" class="sim-card card" target="_blank">
+        <div class="sim-icon">🧬</div>
+        <h3>ตารางพันเนตต์</h3>
+        <p class="muted small">การผสมพันธุ์ เมนเดล จีโนไทป์ ฟีโนไทป์ 9:3:3:1</p>
+        <span class="sim-badge">Built-in</span>
+      </a>
+      <a href="simulations/natural-selection.html" class="sim-card card" target="_blank">
+        <div class="sim-icon">🐇</div>
+        <h3>การคัดเลือกตามธรรมชาติ</h3>
+        <p class="muted small">วิวัฒนาการ ความถี่แอลลีล ฮาร์ดี-ไวน์เบิร์ก</p>
+        <span class="sim-badge">Population</span>
+      </a>
+      <a href="simulations/gene-expression.html" class="sim-card card" target="_blank">
+        <div class="sim-icon">🧬</div>
+        <h3>การแสดงออกของยีน</h3>
+        <p class="muted small">DNA → RNA → Protein โปรโมเตอร์ โคดอน</p>
+        <span class="sim-badge">Molecular</span>
+      </a>
+    </div>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <a href="index.html" class="logo"><span class="logo-mark">⚛</span>SciVerse</a>
+    <p>เนื้อหาสรุปอ้างอิงตามหลักสูตรรายวิชาเพิ่มเติม สสวท.</p>
+    <div class="footer-links">
+      <a href="https://www.ipst.ac.th" target="_blank" rel="noopener">สสวท.</a>
+      <a href="https://www.scimath.org" target="_blank" rel="noopener">SciMath</a>
+    </div>
+  </div>
+  <p class="copy">© SciVerse</p>
+</footer>
+
+<script src="data.js"></script>
+<script src="physics-curriculum.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SciVerse | ห้องจำลอง</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="simview">
+
+<nav class="nav" id="nav">
+  <a href="index.html" class="logo"><span class="logo-mark">⚛</span>SciVerse</a>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="index.html" data-nav="home">หน้าแรก</a></li>
+    <li><a href="lessons.html" data-nav="lessons">บทเรียน</a></li>
+    <li><a href="simulations.html" data-nav="sims">จำลอง</a></li>
+    <li><a href="lab.html" data-nav="lab">แล็บ</a></li>
+    <li><a href="exam.html" data-nav="exam">แนวข้อสอบ</a></li>
+    <li><a href="media.html" data-nav="media">สื่อ</a></li>
+    <li><a href="developer.html" data-nav="developer">ผู้พัฒนา</a></li>
+  </ul>
+  <a href="exam.html" class="nav-cta">ทำข้อสอบ <span>↗</span></a>
+  <button class="burger" id="burger" aria-label="เมนู"><span></span><span></span><span></span></button>
+</nav>
+
+<header class="page-hero sim-hero">
+  <div class="hero-bgword">SIM</div>
+  <span class="pill-badge" id="sBadge">⚛️ ห้องจำลอง</span>
+  <h1 id="sTitle">กำลังโหลด...</h1>
+  <p id="sDesc"></p>
+</header>
+
+<main class="container">
+  <div class="tabs" id="sPick"></div>
+  <div class="sim-wrap" style="--acc:var(--phy)">
+    <div class="sim-controls card" id="sCtl"></div>
+    <div class="sim-stage card">
+      <canvas class="stage" id="sCv"></canvas>
+      <div class="readout" id="sOut"></div>
+      <p class="muted small" id="sNote" style="margin-top:12px"></p>
+      <div class="btn-row" id="sLesson" style="margin-top:10px"></div>
+      <p style="margin-top:14px"><a class="btn sm" href="simulations.html">← กลับไปห้องจำลองทั้งหมด</a></p>
+    </div>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <a href="index.html" class="logo"><span class="logo-mark">⚛</span>SciVerse</a>
+    <p>เนื้อหาสรุปอ้างอิงตามหลักสูตรรายวิชาเพิ่มเติม สสวท.</p>
+    <div class="footer-links">
+      <a href="https://www.ipst.ac.th" target="_blank" rel="noopener">สสวท.</a>
+      <a href="https://www.scimath.org" target="_blank" rel="noopener">SciMath</a>
+    </div>
+  </div>
+  <p class="copy">© SciVerse</p>
+</footer>
+
+<script src="data.js"></script>
+<script src="physics-curriculum.js"></script>
+<script src="app.js"></script>
+<script src="sims.js"></script>
+</body>
+</html>

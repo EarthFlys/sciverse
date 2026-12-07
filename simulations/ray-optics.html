@@ -1,0 +1,2312 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แสงเชิงรังสี ม.5 — จำลองเชิงโต้ตอบ</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #10192be8;
+    --line: #2c3d5c;
+    --txt: #e8eefb;
+    --mut: #93a1bd;
+    --gold: #ffc857;
+    --cyan: #7ad7ff;
+    --mint: #5ee0b5;
+    --rose: #ff8aa0;
+    --violet: #cbbdff;
+    --card: #162238;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; flex-direction: column;
+    background: var(--bg); color: var(--txt);
+    font-family: "Leelawadee UI", "Segoe UI", Tahoma, sans-serif;
+    font-size: 15px; line-height: 1.45;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 7px 14px; border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, #121b2e, #0c1322);
+  }
+  .brand { display: flex; gap: 10px; align-items: center; }
+  .logo {
+    width: 32px; height: 32px; flex: none;
+    background: conic-gradient(from 200deg, #ff5d73, #ffd15a, #5ee0b5, #7ad7ff, #b9a0ff, #ff5d73);
+    clip-path: polygon(50% 6%, 96% 90%, 4% 90%);
+    filter: drop-shadow(0 0 8px rgba(255, 200, 87, .35));
+  }
+  h1 { font-size: 18px; margin: 0; font-weight: 700; letter-spacing: .2px; }
+  header p { margin: 0; color: var(--mut); font-size: 12px; }
+  .tag {
+    border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px;
+    color: var(--gold); font-size: 13px; white-space: nowrap;
+  }
+  .layout {
+    flex: 1; min-height: 0; position: relative; padding: 8px;
+  }
+  .stage { height: 100%; min-height: 0; }
+  .stage-card {
+    position: relative; height: 100%; min-height: 0;
+    display: flex; flex-direction: column;
+    background: #0b1220; border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+  }
+  .dock {
+    position: absolute; z-index: 7; left: 50%; bottom: 14px;
+    transform: translateX(-50%);
+    display: flex; gap: 8px; max-width: calc(100% - 20px);
+  }
+  .dock button {
+    background: #121c33f2; border: 1px solid #41557a; color: var(--txt);
+    border-radius: 999px; padding: 10px 16px; font-size: 14px; font-weight: 700;
+    cursor: pointer; white-space: nowrap;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .42);
+  }
+  .dock button.on { background: var(--gold); color: #1c1404; border-color: var(--gold); }
+  .sheet {
+    position: absolute; z-index: 6; bottom: 70px;
+    width: min(380px, calc(100% - 20px));
+    max-height: calc(100% - 118px);
+    overflow: auto; padding: 12px 14px 16px;
+    background: #10192bf2; border: 1px solid #3d5278; border-radius: 16px;
+    box-shadow: 0 22px 54px rgba(0, 0, 0, .5);
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transform: translateY(18px) scale(.92);
+    transform-origin: center bottom;
+    transition: transform .42s cubic-bezier(.16, 1.35, .4, 1), opacity .18s ease, visibility .42s;
+  }
+  .sheet.open {
+    opacity: 1; visibility: visible; pointer-events: auto;
+    transform: translateY(0) scale(1);
+  }
+  .sheet-controls { left: 12px; transform-origin: left bottom; }
+  .sheet-results { right: 12px; left: auto; transform-origin: right bottom; }
+  .sheet-graph {
+    left: 50%; width: min(460px, calc(100% - 20px));
+    transform: translateX(-50%) translateY(18px) scale(.92);
+    transform-origin: center bottom;
+  }
+  .sheet-graph.open { transform: translateX(-50%) translateY(0) scale(1); }
+  .sheet-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    position: sticky; top: -12px; z-index: 1; margin: -12px -14px 10px; padding: 10px 14px;
+    background: #121b2ef5; border-bottom: 1px solid var(--line);
+  }
+  .sheet-head h2 { margin: 0; }
+  .sheet-x {
+    background: #0d1526; border: 1px solid var(--line); border-radius: 999px;
+    padding: 4px 10px; cursor: pointer; font-size: 13px;
+  }
+  .bar {
+    display: flex; justify-content: space-between; gap: 8px; align-items: center;
+    padding: 8px 12px; border-bottom: 1px solid var(--line); background: #0e1728;
+    font-size: 13px; color: var(--gold);
+  }
+  #hud { font-weight: 650; }
+  #legend { display: flex; flex-wrap: wrap; gap: 10px; color: var(--mut); }
+  .lg { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  #cv { flex: 1; width: 100%; min-height: 0; display: block; touch-action: none; cursor: default; }
+  h2 { font-size: 13px; margin: 14px 0 8px; color: var(--cyan); font-weight: 700; letter-spacing: .3px; }
+  h2:first-child { margin-top: 0; }
+  select, button, input { font-family: inherit; color: inherit; }
+  select {
+    width: 100%; background: #0d1526; border: 1px solid var(--line); border-radius: 10px;
+    padding: 9px 10px; font-size: 14px;
+  }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg button, .preset button, .media button, .cmd button {
+    background: #0d1526; border: 1px solid var(--line); border-radius: 999px;
+    padding: 6px 10px; cursor: pointer; font-size: 13px;
+  }
+  .seg button.on, .toggle.on {
+    background: var(--gold); color: #1c1404; border-color: var(--gold); font-weight: 700;
+  }
+  .preset, .media { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .preset button:hover, .media button:hover, .seg button:hover, .cmd button:hover { border-color: var(--gold); }
+  .field { display: block; margin: 10px 0; }
+  .field-top { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; margin-bottom: 4px; }
+  .field-top b { color: var(--gold); font-variant-numeric: tabular-nums; font-weight: 700; }
+  .hint { color: var(--mut); font-size: 12px; margin-top: 3px; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 99px;
+    background: #243049; outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%;
+    background: var(--gold); border: 2px solid #241a06; cursor: pointer;
+  }
+  .toggles, .cmd { display: flex; flex-wrap: wrap; gap: 6px; }
+  .note { color: var(--mut); font-size: 12px; margin-top: 12px; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px;
+  }
+  .stat.wide { grid-column: 1 / -1; }
+  .stat .k { color: var(--mut); font-size: 12px; }
+  .stat .v { font-size: 22px; font-weight: 750; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .stat .s { color: var(--mut); font-size: 12px; margin-top: 2px; }
+  .pos { color: var(--mint); } .neg { color: var(--rose); } .inf { color: var(--gold); }
+  .box {
+    margin-top: 10px; background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 10px 12px;
+  }
+  .box h3 { margin: 0 0 6px; font-size: 13px; color: var(--cyan); }
+  .eq { font-size: 15px; margin: 4px 0; }
+  .calc { font-variant-numeric: tabular-nums; font-size: 13.5px; margin: 3px 0; }
+  .sub { color: var(--mut); font-size: 12.5px; margin: 2px 0; }
+  #graph { width: 100%; height: 220px; display: block; background: #0c1424; border-radius: 8px; }
+  .mis { border-color: rgba(255, 200, 87, .45); background: rgba(255, 186, 64, .07); }
+  .mis h3 { color: var(--gold); }
+  .mis p { margin: 0 0 8px; }
+  .mis p:last-child { margin: 0; }
+  #err {
+    margin: 8px 10px 0; padding: 8px 12px; border-radius: 10px;
+    background: #3a1420; color: #ffd0d8; border: 1px solid #ff8aa0;
+  }
+  @media (max-width: 720px) {
+    header p, .tag { display: none; }
+    .dock { left: 8px; right: 8px; transform: none; justify-content: center; }
+    .sheet, .sheet-graph, .sheet-controls, .sheet-results {
+      left: 8px; right: 8px; width: auto;
+      transform: translateY(18px) scale(.96);
+      transform-origin: center bottom;
+    }
+    .sheet.open, .sheet-graph.open { transform: translateY(0) scale(1); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sheet { transition: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo" aria-hidden="true"></div>
+    <div>
+      <h1>แสงเชิงรังสี</h1>
+      <p>สื่อจำลองเชิงโต้ตอบ · ฟิสิกส์เพิ่มเติม มัธยมศึกษาปีที่ 5 · ตามหลักสูตร สสวท.</p>
+    </div>
+  </div>
+  <div class="tag">Ray Optics · เล่ม 3</div>
+</header>
+<div id="err" hidden></div>
+<main class="layout">
+  <section class="stage">
+    <div class="stage-card">
+      <div class="bar">
+        <div id="hud">กำลังเตรียมจำลอง…</div>
+        <div id="legend"></div>
+      </div>
+      <canvas id="cv" aria-label="จอจำลองเชิงเรขาคณิตของแสง"></canvas>
+      <div class="dock">
+        <button type="button" id="open-controls" aria-expanded="false" aria-controls="left">ปรับค่า</button>
+        <button type="button" id="open-graph" aria-expanded="false" aria-controls="graph-sheet">กราฟ</button>
+        <button type="button" id="open-results" aria-expanded="false" aria-controls="right">ผลคำนวณ</button>
+      </div>
+    </div>
+  </section>
+  <aside class="sheet sheet-controls" id="left">
+    <div class="sheet-head">
+      <h2>ปรับค่า</h2>
+      <button type="button" class="sheet-x" data-close="controls">ปิด</button>
+    </div>
+    <h2>โหมดการทดลอง</h2>
+    <select id="mode" aria-label="เลือกโหมดการทดลอง">
+      <option value="mirror">1. การสะท้อนและกระจกเงา (ราบ / เว้า / นูน)</option>
+      <option value="snell">2. การหักเห กฎของสเนลล์ และมุมวิกฤต</option>
+      <option value="phenomena">3. ลึกจริง–ลึกปรากฏ ปริซึม รุ้ง และมิราจ</option>
+      <option value="lens">4. เลนส์บาง (นูน / เว้า)</option>
+      <option value="instrument">5. กล้องจุลทรรศน์และกล้องโทรทรรศน์</option>
+    </select>
+
+    <h2>อุปกรณ์</h2>
+    <div class="seg" id="g-mirror">
+      <button type="button" data-set="mirrorKind" data-k="concave" class="on">กระจกเว้า</button>
+      <button type="button" data-set="mirrorKind" data-k="convex">กระจกนูน</button>
+      <button type="button" data-set="mirrorKind" data-k="plane">กระจกระนาบ</button>
+    </div>
+    <div class="seg" id="g-lens" hidden>
+      <button type="button" data-set="lensKind" data-k="convex" class="on">เลนส์นูน</button>
+      <button type="button" data-set="lensKind" data-k="concave">เลนส์เว้า</button>
+    </div>
+    <div class="seg" id="g-snell" hidden>
+      <button type="button" data-set="snellKind" data-k="interface" class="on">รอยต่อตัวกลาง</button>
+      <button type="button" data-set="snellKind" data-k="fiber">เส้นใยนำแสง</button>
+    </div>
+    <div class="seg" id="g-phen" hidden>
+      <button type="button" data-set="phenomKind" data-k="depth" class="on">ลึกจริง–ลึกปรากฏ</button>
+      <button type="button" data-set="phenomKind" data-k="prism">ปริซึม</button>
+      <button type="button" data-set="phenomKind" data-k="rainbow">รุ้งกินน้ำ</button>
+      <button type="button" data-set="phenomKind" data-k="mirage">มิราจ</button>
+    </div>
+    <div class="seg" id="g-inst" hidden>
+      <button type="button" data-set="instKind" data-k="microscope" class="on">กล้องจุลทรรศน์</button>
+      <button type="button" data-set="instKind" data-k="telescope">กล้องโทรทรรศน์</button>
+    </div>
+
+    <h2>สถานการณ์แนะนำ</h2>
+    <div class="preset" id="presets"></div>
+
+    <h2>ตัวแปรที่ปรับได้</h2>
+    <div class="field" id="wrap-n1">
+      <label>
+        <div class="field-top"><span id="lab-n1">ดรรชนีหักเห n₁</span><b id="val-n1">1.00</b></div>
+        <input id="n1" type="range" min="1" max="2.42" step="0.01" value="1">
+      </label>
+      <div class="media" data-for="n1"></div>
+    </div>
+    <div class="field" id="wrap-n2">
+      <label>
+        <div class="field-top"><span id="lab-n2">ดรรชนีหักเห n₂</span><b id="val-n2">1.50</b></div>
+        <input id="n2" type="range" min="1" max="2.42" step="0.01" value="1.5">
+      </label>
+      <div class="media" data-for="n2"></div>
+    </div>
+    <label class="field" id="wrap-f">
+      <div class="field-top"><span id="lab-f">ความยาวโฟกัส f</span><b id="val-f">+20 cm</b></div>
+      <input id="f" type="range" min="-50" max="50" step="0.5" value="20">
+      <div class="hint">ค่าบวก = เลนส์นูน / กระจกเว้า · ค่าลบ = เลนส์เว้า / กระจกนูน</div>
+    </label>
+    <label class="field" id="wrap-fo" hidden>
+      <div class="field-top"><span>ความยาวโฟกัสเลนส์ใกล้วัตถุ fₒ</span><b id="val-fo">2.0 cm</b></div>
+      <input id="fo" type="range" min="0.5" max="50" step="0.1" value="2">
+    </label>
+    <label class="field" id="wrap-fe" hidden>
+      <div class="field-top"><span>ความยาวโฟกัสเลนส์ใกล้ตา fₑ</span><b id="val-fe">5.0 cm</b></div>
+      <input id="fe" type="range" min="0.5" max="30" step="0.1" value="5">
+    </label>
+    <label class="field" id="wrap-s">
+      <div class="field-top"><span id="lab-s">ระยะวัตถุ s</span><b id="val-s">50 cm</b></div>
+      <input id="s" type="range" min="0" max="100" step="0.1" value="50">
+    </label>
+    <label class="field" id="wrap-y">
+      <div class="field-top"><span id="lab-y">ความสูงวัตถุ y</span><b id="val-y">5 cm</b></div>
+      <input id="y" type="range" min="1" max="10" step="0.1" value="5">
+    </label>
+    <div class="field" id="wrap-flip">
+      <button type="button" id="flip" class="toggle">พลิกหัววัตถุ</button>
+      <div class="hint">หัวขึ้นให้ y เป็นบวกในสูตร · หัวลงให้ y เป็นลบ</div>
+    </div>
+    <label class="field" id="wrap-th" hidden>
+      <div class="field-top"><span id="lab-th">มุมตกกระทบ θ₁ (จากเส้นแนวฉาก)</span><b id="val-th">35°</b></div>
+      <input id="theta" type="range" min="0" max="90" step="0.5" value="35">
+    </label>
+    <label class="field" id="wrap-apex" hidden>
+      <div class="field-top"><span>มุมยอดปริซึม A</span><b id="val-apex">60°</b></div>
+      <input id="apex" type="range" min="30" max="80" step="1" value="60">
+    </label>
+    <label class="field" id="wrap-al" hidden>
+      <div class="field-top"><span>มุมเชิงมุมของวัตถุ α</span><b id="val-al">6°</b></div>
+      <input id="alpha" type="range" min="1" max="15" step="0.5" value="6">
+      <div class="hint">บนจอขยายมุมให้เห็นรังสีชัด มุมจริงของดาวมีค่าน้อยกว่านี้มาก</div>
+    </label>
+    <label class="field" id="wrap-grad" hidden>
+      <div class="field-top"><span>ความแรงเกรเดียนต์อุณหภูมิ</span><b id="val-grad">0.80</b></div>
+      <input id="grad" type="range" min="0.2" max="1" step="0.05" value="0.8">
+      <div class="hint">ยกระดับความต่างของ n ให้เห็นการโค้งของรังสีชัดกว่าอากาศจริง</div>
+    </label>
+    <label class="field" id="wrap-ap">
+      <div class="field-top"><span>การบังแสงบางส่วน</span><b id="val-ap">0%</b></div>
+      <input id="aperture" type="range" min="0" max="90" step="1" value="0">
+      <div class="hint">ลองบังครึ่งหนึ่ง แล้วดูว่าภาพหายไปครึ่งหรือยังครบทั้งภาพ</div>
+    </label>
+
+    <h2>เครื่องมือบนจอ</h2>
+    <div class="toggles">
+      <button type="button" id="tg-rays" class="toggle on" aria-pressed="true">รังสีหลัก</button>
+      <button type="button" id="tg-normal" class="toggle on" aria-pressed="true">เส้นแนวฉาก</button>
+      <button type="button" id="tg-pro" class="toggle" aria-pressed="false">โพรแทรกเตอร์</button>
+      <button type="button" id="tg-ruler" class="toggle on" aria-pressed="true">ไม้บรรทัด</button>
+    </div>
+    <h2>คำสั่ง</h2>
+    <div class="cmd">
+      <button type="button" id="play">หยุดแอนิเมชัน</button>
+      <button type="button" id="drag" class="toggle on">โหมดลาก</button>
+      <button type="button" id="reset">รีเซ็ตโหมดนี้</button>
+    </div>
+    <p class="note">ลากเทียน เลนส์หรือกระจก หรือปลายรังสีบนจอได้โดยตรง · ข้อตกลงเครื่องหมายตาม สสวท. · s &gt; 0 วัตถุจริง · s′ &gt; 0 ภาพจริง · f &gt; 0 เลนส์นูนหรือกระจกเว้า · m &lt; 0 หัวกลับ</p>
+  </aside>
+  <aside class="sheet sheet-graph" id="graph-sheet">
+    <div class="sheet-head">
+      <h2>กราฟ</h2>
+      <button type="button" class="sheet-x" data-close="graph">ปิด</button>
+    </div>
+    <canvas id="graph" width="420" height="220"></canvas>
+    <div class="hint" id="graphcap"></div>
+  </aside>
+  <aside class="sheet sheet-results" id="right">
+    <div class="sheet-head">
+      <h2>ผลคำนวณ</h2>
+      <button type="button" class="sheet-x" data-close="results">ปิด</button>
+    </div>
+    <div class="cards" id="cards"></div>
+    <div class="box">
+      <h3>สูตรและการแทนค่า</h3>
+      <div id="formula"></div>
+    </div>
+    <div class="box mis">
+      <h3>จุดที่มักเข้าใจคลาดเคลื่อน</h3>
+      <div id="mis"></div>
+    </div>
+  </aside>
+</main>
+<script>
+"use strict";
+/*PHYS*/
+const MEDIA = [
+  ["อากาศ", 1], ["น้ำแข็ง", 1.31], ["น้ำ", 1.33], ["แก้ว", 1.5], ["คราวน์", 1.52], ["เพชร", 2.42]
+];
+const C = 2.99792458e8;
+const LAMBDA0 = 550;
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function norm(v) {
+  const L = Math.hypot(v.x, v.y) || 1;
+  return { x: v.x / L, y: v.y / L };
+}
+function reflect(i, n) {
+  let ix = i.x, iy = i.y, nx = n.x, ny = n.y;
+  const il = Math.hypot(ix, iy) || 1; ix /= il; iy /= il;
+  const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+  let dot = ix * nx + iy * ny;
+  if (dot > 0) { nx = -nx; ny = -ny; dot = -dot; }
+  return { x: ix - 2 * dot * nx, y: iy - 2 * dot * ny };
+}
+function refract(i, n, n1, n2) {
+  let ix = i.x, iy = i.y, nx = n.x, ny = n.y;
+  const il = Math.hypot(ix, iy) || 1; ix /= il; iy /= il;
+  const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+  let cosI = -(ix * nx + iy * ny);
+  if (cosI < 0) { nx = -nx; ny = -ny; cosI = -cosI; }
+  const eta = n1 / n2;
+  const k = 1 - eta * eta * (1 - cosI * cosI);
+  if (k < 0) return null;
+  const cosT = Math.sqrt(k);
+  return { x: eta * ix + (eta * cosI - cosT) * nx, y: eta * iy + (eta * cosI - cosT) * ny };
+}
+function imageDist(s, f) {
+  if (!(s > 0) || !isFinite(f) || Math.abs(f) < 1e-6) return { ok: false };
+  if (Math.abs(s - f) < 0.08) return { ok: true, infinite: true, sPrime: Infinity, m: Infinity };
+  const sPrime = (s * f) / (s - f);
+  const m = -sPrime / s;
+  return { ok: true, infinite: false, sPrime, m };
+}
+function snell(n1, deg, n2) {
+  const th = deg * Math.PI / 180;
+  const s = (n1 / n2) * Math.sin(th);
+  const critical = n1 > n2 + 1e-9 ? Math.asin(Math.min(1, n2 / n1)) * 180 / Math.PI : null;
+  if (s > 1 + 1e-9 || s < -1e-9) return { tir: true, theta2: null, critical };
+  return { tir: false, theta2: Math.asin(clamp(s, -1, 1)) * 180 / Math.PI, critical };
+}
+function fresnel(n1, n2, th1, th2) {
+  if (th2 == null) return 1;
+  const c1 = Math.cos(th1), c2 = Math.cos(th2);
+  const rs = (n1 * c1 - n2 * c2) / (n1 * c1 + n2 * c2 + 1e-12);
+  const rp = (n1 * c2 - n2 * c1) / (n1 * c2 + n2 * c1 + 1e-12);
+  return clamp(0.5 * (rs * rs + rp * rp), 0, 1);
+}
+function raySeg(o, d, A, B) {
+  const sx = B.x - A.x, sy = B.y - A.y;
+  const den = d.x * sy - d.y * sx;
+  if (Math.abs(den) < 1e-8) return null;
+  const dx = A.x - o.x, dy = A.y - o.y;
+  const t = (dx * sy - dy * sx) / den;
+  const u = (dx * d.y - dy * d.x) / den;
+  if (t > 1e-3 && u >= -1e-3 && u <= 1 + 1e-3) return { t, x: o.x + t * d.x, y: o.y + t * d.y };
+  return null;
+}
+function rayCircle(o, d, cx, cy, R) {
+  const lx = o.x - cx, ly = o.y - cy;
+  const a = d.x * d.x + d.y * d.y;
+  const b = 2 * (lx * d.x + ly * d.y);
+  const c = lx * lx + ly * ly - R * R;
+  const disc = b * b - 4 * a * c;
+  if (disc < 0) return null;
+  const s = Math.sqrt(disc);
+  let t = (-b - s) / (2 * a);
+  if (t < 1e-3) t = (-b + s) / (2 * a);
+  if (t < 1e-3) return null;
+  return { t, x: o.x + t * d.x, y: o.y + t * d.y };
+}
+function angBetween(a, b) {
+  const d = (a.x * b.x + a.y * b.y) / ((Math.hypot(a.x, a.y) || 1) * (Math.hypot(b.x, b.y) || 1));
+  return Math.acos(clamp(d, -1, 1));
+}
+function outwardNormal(A, B, center) {
+  const sx = B.x - A.x, sy = B.y - A.y;
+  const L = Math.hypot(sx, sy) || 1;
+  let nx = -sy / L, ny = sx / L;
+  const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
+  if (nx * (mx - center.x) + ny * (my - center.y) < 0) { nx = -nx; ny = -ny; }
+  return { x: nx, y: ny };
+}
+function tracePrism(verts, origin, dir, n1, n2) {
+  const center = {
+    x: (verts[0].x + verts[1].x + verts[2].x) / 3,
+    y: (verts[0].y + verts[1].y + verts[2].y) / 3
+  };
+  const faces = [[verts[0], verts[1]], [verts[0], verts[2]], [verts[1], verts[2]]];
+  const idir = norm(dir);
+  let best = null, face = null;
+  for (const f of faces) {
+    const hit = raySeg(origin, idir, f[0], f[1]);
+    if (hit && (!best || hit.t < best.t)) { best = hit; face = f; }
+  }
+  if (!best) return null;
+  const nOut = outwardNormal(face[0], face[1], center);
+  const info = { tir: false, theta1: angBetween({ x: -idir.x, y: -idir.y }, nOut) };
+  const inside = refract(idir, nOut, n1, n2);
+  const pts = [{ x: origin.x, y: origin.y }, { x: best.x, y: best.y }];
+  if (!inside) {
+    info.tir = true;
+    const rd = reflect(idir, nOut);
+    pts.push({ x: best.x + rd.x * 180, y: best.y + rd.y * 180 });
+    info.pts = pts;
+    return info;
+  }
+  info.theta2 = angBetween(inside, { x: -nOut.x, y: -nOut.y });
+  const o2 = { x: best.x + inside.x * 2, y: best.y + inside.y * 2 };
+  let best2 = null, face2 = null;
+  for (const f of faces) {
+    const hit = raySeg(o2, inside, f[0], f[1]);
+    if (hit && (!best2 || hit.t < best2.t)) { best2 = hit; face2 = f; }
+  }
+  if (!best2) { info.pts = pts; return info; }
+  pts.push({ x: best2.x, y: best2.y });
+  const nOut2 = outwardNormal(face2[0], face2[1], center);
+  const nIn2 = { x: -nOut2.x, y: -nOut2.y };
+  info.inc2 = angBetween({ x: -inside.x, y: -inside.y }, nIn2);
+  const out = refract(inside, nIn2, n2, n1);
+  if (!out) {
+    info.tir = true;
+    const rd = reflect(inside, nIn2);
+    pts.push({ x: best2.x + rd.x * 170, y: best2.y + rd.y * 170 });
+    info.pts = pts;
+    return info;
+  }
+  info.theta2b = angBetween(out, nOut2);
+  info.delta = angBetween(idir, out);
+  pts.push({ x: best2.x + out.x * 220, y: best2.y + out.y * 220 });
+  info.pts = pts;
+  info.out = out;
+  return info;
+}
+function traceDrop(b, n, R, cx, cy) {
+  const o = { x: cx - R - 40, y: cy + b };
+  const d = { x: 1, y: 0 };
+  const h1 = rayCircle(o, d, cx, cy, R);
+  if (!h1) return null;
+  const N1 = norm({ x: h1.x - cx, y: h1.y - cy });
+  const d1 = refract(d, N1, 1, n);
+  if (!d1) return null;
+  const gap = Math.max(1.2, R * 0.02);
+  const o2 = { x: h1.x - N1.x * gap, y: h1.y - N1.y * gap };
+  const h2 = rayCircle(o2, d1, cx, cy, R);
+  if (!h2) return null;
+  const N2 = norm({ x: h2.x - cx, y: h2.y - cy });
+  const d2 = reflect(d1, N2);
+  const o3 = { x: h2.x - N2.x * gap, y: h2.y - N2.y * gap };
+  const h3 = rayCircle(o3, d2, cx, cy, R);
+  if (!h3) return null;
+  const N3 = norm({ x: h3.x - cx, y: h3.y - cy });
+  const d3 = refract(d2, { x: -N3.x, y: -N3.y }, n, 1);
+  const pts = [o, h1, h2, h3];
+  if (!d3) return { tir: true, pts };
+  pts.push({ x: h3.x + d3.x * R * 2.1, y: h3.y + d3.y * R * 2.1 });
+  const angle = Math.acos(clamp(-d3.x / (Math.hypot(d3.x, d3.y) || 1), -1, 1)) * 180 / Math.PI;
+  return { pts, angle, d3 };
+}
+/*ENDPHYS*/
+
+const SPECTRUM = [
+  { name: "ม่วง", hex: "#b388ff", dn: 0.018 },
+  { name: "คราม", hex: "#7c9cff", dn: 0.012 },
+  { name: "น้ำเงิน", hex: "#4aa3ff", dn: 0.007 },
+  { name: "เขียว", hex: "#3ddc84", dn: 0 },
+  { name: "เหลือง", hex: "#ffe14a", dn: -0.006 },
+  { name: "แสด", hex: "#ff8a2a", dn: -0.011 },
+  { name: "แดง", hex: "#ff5d73", dn: -0.016 }
+];
+
+const state = {
+  mode: "mirror",
+  mirrorKind: "concave",
+  lensKind: "convex",
+  snellKind: "interface",
+  phenomKind: "depth",
+  instKind: "microscope",
+  n1: 1, n2: 1.5, f: 20, s: 50, y: 5, ySign: 1,
+  theta: 35, raySign: -1, apex: 60, aperture: 0,
+  fo: 2, fe: 5, alpha: 6, grad: 0.8,
+  showRays: true, showNormal: true, showProtractor: false, showRuler: true,
+  playing: true, dragOn: true, opticPx: null, viewHold: null, gFlip: 1
+};
+
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+const gcv = document.getElementById("graph");
+const gtx = gcv.getContext("2d");
+let W = 800, H = 600, dirty = true, lastT = 0;
+const hotspots = [];
+let paths = [];
+let drag = null;
+let view = { ox: 400, oy: 320, sc: 6 };
+
+const PRESETS = {
+  mirror: [
+    ["ไกลกว่า 2f", () => setOptic("mirror", "concave", 20, 60)],
+    ["s = 2f", () => setOptic("mirror", "concave", 20, 40)],
+    ["ระหว่าง f กับ 2f", () => setOptic("mirror", "concave", 20, 30)],
+    ["ที่จุดโฟกัส", () => setOptic("mirror", "concave", 20, 20)],
+    ["ใกล้กว่า f (ภาพเสมือน)", () => setOptic("mirror", "concave", 20, 12)],
+    ["กระจกนูน", () => setOptic("mirror", "convex", -18, 28)],
+    ["กระจกระนาบ", () => setOptic("mirror", "plane", 20, 24)],
+    ["บังครึ่งกระจก", () => { setOptic("mirror", "concave", 20, 40); state.aperture = 50; }]
+  ],
+  lens: [
+    ["s > 2f", () => setOptic("lens", "convex", 20, 60)],
+    ["s = 2f", () => setOptic("lens", "convex", 20, 40)],
+    ["f < s < 2f", () => setOptic("lens", "convex", 20, 30)],
+    ["ที่จุดโฟกัส", () => setOptic("lens", "convex", 20, 20)],
+    ["แว่นขยาย s < f", () => setOptic("lens", "convex", 20, 12)],
+    ["เลนส์เว้า", () => setOptic("lens", "concave", -18, 30)],
+    ["บังเลนส์ครึ่งหนึ่ง", () => { setOptic("lens", "convex", 20, 40); state.aperture = 50; state.y = 6; }]
+  ],
+  snell: [
+    ["อากาศ → แก้ว", () => setSnell("interface", 1, 1.5, 35)],
+    ["อากาศ → น้ำ", () => setSnell("interface", 1, 1.33, 40)],
+    ["แก้ว → อากาศ", () => setSnell("interface", 1.5, 1, 28)],
+    ["สะท้อนกลับหมด", () => setSnell("interface", 1.5, 1, 55)],
+    ["เพชร → อากาศ", () => setSnell("interface", 2.42, 1, 30)],
+    ["เส้นใยนำแสง", () => setSnell("fiber", 1.5, 1.4, 22)],
+    ["แสงรั่วจากใย", () => setSnell("fiber", 1.5, 1.4, 48)]
+  ],
+  phenomena: [
+    ["เหรียญในน้ำ", () => setPhen("depth", 1.33, 1, 16)],
+    ["มองจากน้ำขึ้นอากาศ", () => setPhen("depth", 1, 1.33, 16)],
+    ["ปริซึมกระจายแสง", () => setPhen("prism", 1, 1.52, -16)],
+    ["รุ้งกินน้ำ", () => setPhen("rainbow", 1, 1.333, 0)],
+    ["มิราจ", () => setPhen("mirage", 1, 1, 0)]
+  ],
+  instrument: [
+    ["กล้องจุลทรรศน์", () => setInst("microscope", 2, 5, 2.5, 6)],
+    ["ขยายสูง", () => setInst("microscope", 1, 2.5, 1.15, 4)],
+    ["กล้องโทรทรรศน์", () => setInst("telescope", 40, 8, 50, 6)],
+    ["กำลังขยายมุมสูง", () => setInst("telescope", 50, 5, 50, 4)]
+  ]
+};
+
+function setOptic(mode, kind, f, s) {
+  state.mode = mode;
+  if (mode === "mirror") state.mirrorKind = kind; else state.lensKind = kind;
+  if (kind !== "plane") state.f = f;
+  state.s = s; state.aperture = 0; state.ySign = 1; state.opticPx = null; state.viewHold = null;
+}
+function setSnell(kind, n1, n2, th) {
+  state.snellKind = kind; state.n1 = n1; state.n2 = n2; state.theta = th; state.raySign = -1;
+}
+function setPhen(kind, n1, n2, extra) {
+  state.phenomKind = kind; state.n1 = n1; state.n2 = n2;
+  if (kind === "depth") state.s = extra;
+  if (kind === "prism") { state.theta = extra; state.apex = 60; state.n2 = 1.52; state.n1 = 1; }
+  if (kind === "rainbow") { state.n1 = 1; state.n2 = 1.333; }
+  if (kind === "mirage") state.grad = 0.8;
+}
+function setInst(kind, fo, fe, s, alpha) {
+  state.instKind = kind; state.fo = fo; state.fe = fe; state.s = s; state.alpha = alpha; state.y = 1; state.ySign = 1;
+}
+
+function $(id) { return document.getElementById(id); }
+function fmt(n, d = 2) {
+  if (n === Infinity) return "+∞";
+  if (n === -Infinity) return "−∞";
+  if (!isFinite(n)) return "—";
+  const v = Math.abs(n).toFixed(d);
+  return (n > 0 ? "+" : n < 0 ? "−" : "") + v;
+}
+function pretty(n, d = 1) {
+  if (!isFinite(n)) return "∞";
+  let v = n.toFixed(d);
+  if (d > 0) v = v.replace(/\.0+$/, "").replace(/(\.\d*?)0+$/, "$1");
+  return v;
+}
+function sciSpeed(n) {
+  const v = C / n;
+  const exp = Math.floor(Math.log10(v));
+  const man = v / 10 ** exp;
+  return man.toFixed(2) + " × 10<sup>" + exp + "</sup> m/s";
+}
+function words(sp, m) {
+  if (!isFinite(sp) || !isFinite(m)) return "ภาพอยู่ที่ระยะอนันต์ รังสีออกไปขนานกัน";
+  const real = sp > 0, erect = m > 0, am = Math.abs(m);
+  const size = am > 1.03 ? "ขนาดใหญ่กว่าวัตถุ" : am < 0.97 ? "ขนาดเล็กกว่าวัตถุ" : "ขนาดเท่าวัตถุ";
+  return (real ? "ภาพจริง" : "ภาพเสมือน") + " " + (erect ? "หัวตั้ง" : "หัวกลับ") + " " + size;
+}
+function where(sp, kind) {
+  if (!isFinite(sp)) return "ภาพที่ระยะอนันต์";
+  if (kind === "lens") return sp > 0 ? "ภาพจริง อยู่หลังเลนส์" : "ภาพเสมือน อยู่หน้าเลนส์";
+  return sp > 0 ? "ภาพจริง อยู่หน้ากระจก" : "ภาพเสมือน อยู่หลังกระจก";
+}
+function fWord(f, kind) {
+  if (kind === "lens") return f > 0 ? "เลนส์นูน รวมแสง" : "เลนส์เว้า กระจายแสง";
+  return f > 0 ? "กระจกเว้า รวมแสง" : "กระจกนูน กระจายแสง";
+}
+function caseText(s, f, plane, kind) {
+  if (plane) return "กระจกเงาระนาบ: ภาพเสมือน หัวตั้ง ขนาดเท่า หลังกระจกเท่ากับระยะวัตถุ";
+  if (!(f > 0)) return kind === "lens"
+    ? "เลนส์เว้า: วัตถุจริงให้ภาพเสมือน หัวตั้ง ขนาดเล็กกว่าวัตถุ เสมอ"
+    : "กระจกนูน: วัตถุจริงให้ภาพเสมือน หัวตั้ง ขนาดเล็กกว่าวัตถุ เสมอ";
+  if (Math.abs(s - f) < 0.08) return "วัตถุอยู่ที่จุดโฟกัส: ภาพอยู่ที่ระยะอนันต์";
+  if (Math.abs(s - 2 * f) < 0.25) return kind === "lens"
+    ? "s = 2f: ภาพจริง หัวกลับ ขนาดเท่าวัตถุ"
+    : "วัตถุอยู่ที่ C (s = 2f): ภาพจริง หัวกลับ ขนาดเท่าวัตถุ";
+  if (s > 2 * f) return "s > 2f: ภาพจริง หัวกลับ ขนาดเล็กกว่าวัตถุ";
+  if (s > f) return "f < s < 2f: ภาพจริง หัวกลับ ขนาดใหญ่กว่าวัตถุ";
+  return "s < f: ภาพเสมือน หัวตั้ง ขนาดใหญ่กว่าวัตถุ";
+}
+function opticNow() {
+  const h = state.y * state.ySign;
+  if (state.mode === "mirror" && state.mirrorKind === "plane") {
+    const s = state.s;
+    return { kind: "mirror", plane: true, s, f: Infinity, h, sPrime: s > 0 ? -s : NaN, m: 1, yPrime: h, infinite: false, ok: s > 0, R: Infinity };
+  }
+  const kind = state.mode === "lens" ? "lens" : "mirror";
+  const im = imageDist(state.s, state.f);
+  return { kind, plane: false, s: state.s, f: state.f, h, R: 2 * state.f, yPrime: im.ok && !im.infinite ? im.m * h : Infinity, ...im };
+}
+function openBand(H, p) {
+  const yMax = H * (1 - 2 * p);
+  return { yMin: -H, yMax, H, open: Math.max(0, yMax + H) / (2 * H) };
+}
+function isOpen(y, b) { return y >= b.yMin - 1e-6 && y <= b.yMax + 1e-6; }
+
+function selfCheck() {
+  const e = [];
+  const a = imageDist(50, 20);
+  if (Math.abs(a.sPrime - 100 / 3) > 1e-6 || Math.abs(a.m + 2 / 3) > 1e-6) e.push("สูตรเลนส์ s>2f");
+  const b = imageDist(12, 20);
+  if (Math.abs(b.sPrime + 30) > 1e-6 || Math.abs(b.m - 2.5) > 1e-6) e.push("วัตถุในระยะโฟกัส");
+  const c = imageDist(30, -15);
+  if (Math.abs(c.sPrime + 10) > 1e-6 || Math.abs(c.m - 1 / 3) > 1e-6) e.push("กระจกนูน/เลนส์เว้า");
+  const d = snell(1, 30, 1.5);
+  if (!d.theta2 || Math.abs(d.theta2 - Math.asin(1 / 3) * 180 / Math.PI) > 1e-6) e.push("สเนลล์");
+  const t = snell(1.5, 50, 1);
+  if (!t.tir) e.push("สะท้อนกลับหมด");
+  const tc = Math.asin(1 / 1.5) * 180 / Math.PI;
+  if (!t.critical || Math.abs(t.critical - tc) > 1e-6) e.push("มุมวิกฤต");
+  const app = 20 * 1 / 1.33;
+  if (Math.abs(app - 15.0376) > 1e-3) e.push("ลึกปรากฏ");
+  const box = $("err");
+  if (e.length) { box.hidden = false; box.textContent = "ตรวจสมการไม่ผ่าน: " + e.join(", "); }
+  else box.hidden = true;
+}
+
+function resize() {
+  const r = cv.getBoundingClientRect();
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const nw = Math.max(320, r.width), nh = Math.max(380, r.height);
+  if (Math.abs(nw - W) > 40) { state.opticPx = null; state.viewHold = null; }
+  W = nw; H = nh;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const gw = Math.max(260, gcv.clientWidth || 420);
+  const gh = Math.max(180, gcv.clientHeight || 220);
+  const bw = Math.round(gw * dpr), bh = Math.round(gh * dpr);
+  if (gcv.width !== bw || gcv.height !== bh) {
+    gcv.width = bw; gcv.height = bh;
+    renderSide.key = "";
+  }
+  gtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  dirty = true;
+}
+
+function layoutOptic(needCm, mirror) {
+  const sc = clamp((Math.min(W, 1200) * 0.34) / Math.max(needCm, 16), 2.4, 11);
+  view.oy = H * 0.56;
+  if (drag && drag.freeze) {
+    view.sc = drag.sc;
+    return;
+  }
+  if (state.viewHold) {
+    view.sc = state.viewHold.sc;
+    view.ox = state.opticPx == null ? state.viewHold.ox : state.opticPx;
+    return;
+  }
+  view.sc = sc;
+  view.ox = state.opticPx == null ? W * (mirror ? 0.64 : 0.40) : state.opticPx;
+}
+function sx(cm) { return view.ox + cm * view.sc; }
+function sy(cm) { return view.oy - cm * view.sc; }
+function pxToCm(p) { return { x: (p.x - view.ox) / view.sc, y: -(p.y - view.oy) / view.sc }; }
+
+function font(size = 13) { ctx.font = size + 'px "Leelawadee UI", Tahoma, sans-serif'; }
+function label(text, x, y, color, align = "center") {
+  ctx.save();
+  font(12);
+  ctx.textAlign = align; ctx.textBaseline = "middle";
+  ctx.lineWidth = 4; ctx.strokeStyle = "rgba(7,11,20,.88)";
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color || "#e8eefb";
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+function bg() {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#0c1426"); g.addColorStop(1, "#101c33");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "rgba(255,255,255,.035)"; ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 28) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y < H; y += 28) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+}
+function stroke(color, pts, opt = {}) {
+  const p = pts.filter(q => q && isFinite(q.x) && isFinite(q.y));
+  if (p.length < 2) return;
+  ctx.save();
+  ctx.strokeStyle = color; ctx.lineWidth = opt.w || 2.1;
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.setLineDash(opt.dash || []);
+  if (opt.glow) { ctx.shadowColor = color; ctx.shadowBlur = 8; }
+  ctx.beginPath(); ctx.moveTo(p[0].x, p[0].y);
+  for (let i = 1; i < p.length; i++) ctx.lineTo(p[i].x, p[i].y);
+  ctx.stroke(); ctx.restore();
+  if (opt.pulse !== false && !opt.dash) paths.push({ pts: p, color });
+}
+function polyLen(pts) {
+  let L = 0;
+  for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+  return L;
+}
+function pointAt(pts, dist) {
+  let left = dist;
+  for (let i = 1; i < pts.length; i++) {
+    const seg = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    if (left <= seg) {
+      const t = seg ? left / seg : 0;
+      return { x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * t, y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * t };
+    }
+    left -= seg;
+  }
+  return pts[pts.length - 1];
+}
+function pulses(time) {
+  const t = (time || 0) / 1000;
+  for (const path of paths) {
+    const L = polyLen(path.pts);
+    if (L < 8) continue;
+    const q = pointAt(path.pts, (t * 78) % L);
+    ctx.save(); ctx.fillStyle = "#fffaf0"; ctx.shadowColor = path.color; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.arc(q.x, q.y, 3.2, 0, 7); ctx.fill(); ctx.restore();
+  }
+}
+function banner(text) {
+  font(16); ctx.textAlign = "center"; ctx.fillStyle = "#ffd78a";
+  const lines = text.split("\n");
+  lines.forEach((line, i) => ctx.fillText(line, W / 2, H / 2 + (i - (lines.length - 1) / 2) * 26));
+}
+function arrow(x, yBase, yTip, o) {
+  ctx.save();
+  ctx.globalAlpha = o.alpha == null ? 1 : o.alpha;
+  ctx.strokeStyle = o.color; ctx.fillStyle = o.color; ctx.lineWidth = 3; ctx.lineCap = "round";
+  ctx.setLineDash(o.dashed ? [7, 5] : []);
+  ctx.beginPath(); ctx.moveTo(x, yBase); ctx.lineTo(x, yTip); ctx.stroke();
+  ctx.setLineDash([]);
+  const dir = Math.sign(yTip - yBase) || 1;
+  ctx.beginPath();
+  ctx.moveTo(x, yTip); ctx.lineTo(x - 7, yTip - dir * 12); ctx.lineTo(x + 7, yTip - dir * 12);
+  ctx.closePath(); ctx.fill();
+  ctx.globalAlpha *= o.dashed ? 0.55 : 0.95;
+  ctx.fillStyle = "#ffe7a3";
+  ctx.beginPath(); ctx.arc(x, yTip, 4.2, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function lensShape(x, y, hh, concave) {
+  ctx.beginPath();
+  if (!concave) {
+    ctx.moveTo(x, y - hh);
+    ctx.quadraticCurveTo(x - 18, y, x, y + hh);
+    ctx.quadraticCurveTo(x + 18, y, x, y - hh);
+  } else {
+    ctx.moveTo(x - 11, y - hh);
+    ctx.quadraticCurveTo(x - 2, y, x - 11, y + hh);
+    ctx.lineTo(x + 11, y + hh);
+    ctx.quadraticCurveTo(x + 2, y, x + 11, y - hh);
+    ctx.closePath();
+  }
+  ctx.fillStyle = "rgba(160,210,255,.16)"; ctx.fill();
+  ctx.strokeStyle = "rgba(198,228,255,.95)"; ctx.lineWidth = 2; ctx.stroke();
+}
+function mirrorShape(Hcm, kind, f) {
+  const x = sx(0), y = sy(0), Hp = Hcm * view.sc;
+  ctx.save(); ctx.strokeStyle = "#d5e6ff"; ctx.fillStyle = "rgba(180,210,255,.08)"; ctx.lineWidth = 2.4;
+  if (kind === "plane") {
+    ctx.beginPath(); ctx.moveTo(x, y - Hp); ctx.lineTo(x, y + Hp); ctx.stroke();
+    ctx.strokeStyle = "rgba(213,230,255,.7)";
+    for (let i = -Hp; i <= Hp; i += 10) {
+      ctx.beginPath(); ctx.moveTo(x, y + i); ctx.lineTo(x + 8, y + i - 6); ctx.stroke();
+    }
+  } else {
+    const Rcm = Math.max(Math.abs(f) * 2, Hcm * 2.4);
+    const Rpx = Rcm * view.sc;
+    const a = Math.asin(clamp(Hp / Rpx, 0, 0.9));
+    ctx.beginPath();
+    if (kind === "concave") ctx.arc(x - Rpx, y, Rpx, -a, a);
+    else ctx.arc(x + Rpx, y, Rpx, Math.PI - a, Math.PI + a);
+    ctx.stroke();
+    const steps = 8;
+    ctx.strokeStyle = "rgba(213,230,255,.75)";
+    for (let i = 0; i <= steps; i++) {
+      const ang = kind === "concave" ? -a + (2 * a * i) / steps : Math.PI - a + (2 * a * i) / steps;
+      const cx = kind === "concave" ? x - Rpx : x + Rpx;
+      const px = cx + Math.cos(ang) * Rpx, py = y + Math.sin(ang) * Rpx;
+      const sign = kind === "concave" ? 1 : -1;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(px + Math.cos(ang) * 9 * sign, py + Math.sin(ang) * 9 * sign);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+function axisRuler() {
+  const y = view.oy;
+  ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.38)"; ctx.setLineDash([6, 6]); ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(16, y); ctx.lineTo(W - 16, y); ctx.stroke(); ctx.setLineDash([]);
+  const cm0 = (20 - view.ox) / view.sc, cm1 = (W - 20 - view.ox) / view.sc;
+  const step = view.sc > 7 ? 5 : 10;
+  const start = Math.ceil(cm0 / step) * step;
+  ctx.strokeStyle = "rgba(255,255,255,.45)";
+  for (let cm = start; cm <= cm1; cm += step) {
+    const x = sx(cm);
+    ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.lineTo(x, y + 5); ctx.stroke();
+    if (state.showRuler && Math.abs(cm) % (step * 2 === 10 ? 10 : step) === 0) {
+      label(String(Math.abs(Math.round(cm))), x, y + 16, "rgba(232,238,251,.72)");
+    }
+  }
+  if (state.showRuler) label("0", sx(0), y + 16, "#ffc857");
+  label("แกนมุขสำคัญ", 78, y - 14, "rgba(232,238,251,.75)", "left");
+  ctx.restore();
+}
+function tickMark(cm, name, virtual) {
+  const x = sx(cm), y = view.oy;
+  ctx.save(); ctx.strokeStyle = virtual ? "#7ad7ff" : "#ffc857"; ctx.setLineDash(virtual ? [3, 3] : []);
+  ctx.beginPath(); ctx.moveTo(x, y - 11); ctx.lineTo(x, y + 11); ctx.stroke(); ctx.restore();
+  label(name, x, y - 22, virtual ? "#9ee6ff" : "#ffd78a");
+}
+function hatchMask(Hcm, band) {
+  if (state.aperture <= 0) return;
+  const x = sx(0), y1 = sy(band.H), y2 = sy(band.yMax);
+  const top = Math.min(y1, y2), h = Math.abs(y2 - y1);
+  ctx.save();
+  ctx.fillStyle = "rgba(5,8,16,.62)";
+  ctx.fillRect(x - 20, top, 40, h);
+  ctx.beginPath(); ctx.rect(x - 20, top, 40, h); ctx.clip();
+  ctx.strokeStyle = "rgba(255,255,255,.28)";
+  for (let i = -h; i < 40 + h; i += 6) {
+    ctx.beginPath(); ctx.moveTo(x - 20 + i, top); ctx.lineTo(x - 20 + i + h, top + h); ctx.stroke();
+  }
+  ctx.restore();
+  label("บังแสง", x + 34, top + 12, "#ffb4c2", "left");
+}
+function spot(type, x, y, r) { hotspots.push({ type, x, y, r }); }
+
+function drawArrowCm(cmX, h, o) {
+  arrow(sx(cmX), sy(0), sy(h), o);
+  ctx.save(); ctx.fillStyle = o.color; ctx.globalAlpha = (o.alpha || 1) * 0.9;
+  ctx.beginPath(); ctx.arc(sx(cmX), sy(0), 3.2, 0, 7); ctx.fill(); ctx.restore();
+}
+
+function drawOpticScene() {
+  const o = opticNow();
+  const mirror = o.kind === "mirror";
+  const yF = !o.plane && isFinite(o.f) ? o.h * o.f / (o.f - o.s) : NaN;
+  const yC = !o.plane && isFinite(o.f) ? o.h * (2 * o.f) / (2 * o.f - o.s) : NaN;
+  const Hcm = Math.max(9, Math.abs(o.h) + 2,
+    isFinite(yF) ? Math.min(Math.abs(yF) + 0.8, 15) : 0,
+    mirror && isFinite(yC) ? Math.min(Math.abs(yC) + 0.8, 15) : 0);
+  let need = Math.max(Math.abs(o.s), 18, Math.abs(o.h));
+  if (!o.plane && isFinite(o.f)) need = Math.max(need, Math.abs(o.f) * 2);
+  if (o.ok && !o.infinite && isFinite(o.sPrime)) need = Math.max(need, Math.min(90, Math.abs(o.sPrime)));
+  layoutOptic(Math.min(need, 70), mirror);
+  axisRuler();
+  if (!o.plane && isFinite(o.f)) {
+    const af = Math.abs(o.f), converging = o.f > 0;
+    if (mirror) {
+      tickMark(converging ? -af : af, "F", !converging);
+      tickMark(converging ? -2 * af : 2 * af, "C", !converging);
+    } else if (converging) {
+      tickMark(-af, "F", false); tickMark(af, "F'", false);
+      tickMark(-2 * af, "2F", false); tickMark(2 * af, "2F'", false);
+    } else {
+      tickMark(-af, "F'", true); tickMark(af, "F", true);
+    }
+  }
+  if (state.showNormal) {
+    ctx.save(); ctx.strokeStyle = "rgba(122,215,255,.9)"; ctx.lineWidth = 1.4;
+    ctx.strokeRect(sx(0) - 10, view.oy - 10, 10, 10);
+    ctx.restore();
+    label("แนวฉาก", sx(0) - 16, view.oy - 18, "#9ee6ff", "right");
+  }
+  if (!o.ok) { banner("เลื่อนวัตถุออกจากเลนส์หรือกระจก"); return; }
+
+  const band = openBand(Hcm, state.aperture / 100);
+  const imgX = !o.infinite && isFinite(o.sPrime) ? (mirror ? -o.sPrime : o.sPrime) : null;
+  const obj = { x: -o.s, y: o.h };
+  const img = imgX == null ? null : { x: imgX, y: o.yPrime };
+  const bright = 0.22 + 0.78 * band.open;
+
+  function to(p) { return { x: sx(p.x), y: sy(p.y) }; }
+  function emitLens(hit, color) {
+    if (!state.showRays) return;
+    stroke(color, [to(obj), to(hit)], { glow: true });
+    if (o.infinite) {
+      const dir = norm({ x: o.s, y: -o.h });
+      stroke(color, [to(hit), to({ x: hit.x + dir.x * 28, y: hit.y + dir.y * 28 })], { glow: true });
+      return;
+    }
+    if (img.x >= -0.02) {
+      const dx = img.x - hit.x, dy = img.y - hit.y;
+      stroke(color, [to(hit), to(img), to({ x: img.x + dx * 0.18, y: img.y + dy * 0.18 })], { glow: true });
+    } else {
+      stroke("#b9dcff", [to(img), to(hit)], { dash: [6, 5], w: 1.6, pulse: false });
+      const ux = hit.x - img.x, uy = hit.y - img.y, L = Math.hypot(ux, uy) || 1;
+      stroke(color, [to(hit), to({ x: hit.x + ux / L * 16, y: hit.y + uy / L * 16 })], { glow: true });
+    }
+  }
+  function emitMirror(hit, color) {
+    if (!state.showRays) return;
+    stroke(color, [to(obj), to(hit)], { glow: true });
+    if (o.infinite) {
+      const dir = norm({ x: -1, y: -o.h / o.f });
+      stroke(color, [to(hit), to({ x: hit.x + dir.x * 26, y: hit.y + dir.y * 26 })], { glow: true });
+      return;
+    }
+    if (img.x <= 0.02) {
+      const dx = img.x - hit.x, dy = img.y - hit.y;
+      stroke(color, [to(hit), to(img), to({ x: img.x + dx * 0.2, y: img.y + dy * 0.2 })], { glow: true });
+    } else {
+      stroke("#b9dcff", [to(hit), to(img)], { dash: [6, 5], w: 1.6, pulse: false });
+      const ux = hit.x - img.x, uy = hit.y - img.y, L = Math.hypot(ux, uy) || 1;
+      stroke(color, [to(hit), to({ x: hit.x + ux / L * 16, y: hit.y + uy / L * 16 })], { glow: true });
+    }
+  }
+  function blocked(hit) {
+    stroke("rgba(255,255,255,.35)", [to(obj), to(hit)], { w: 1.4, pulse: false });
+    label("✕", sx(hit.x), sy(hit.y) - 12, "#ff8aa0");
+  }
+
+  if (state.showRays && !o.plane) {
+    const principals = [{ y: o.h, color: "#ffd56a" }];
+    if (mirror) {
+      if (isFinite(yC) && Math.abs(2 * o.f - o.s) > 0.45 && Math.abs(yC) <= Hcm + 0.05) principals.push({ y: yC, color: "#8ec5ff" });
+    } else principals.push({ y: 0, color: "#8ec5ff" });
+    if (isFinite(yF) && Math.abs(yF) <= Hcm + 0.05) principals.push({ y: yF, color: "#7dffb3" });
+    for (const ray of principals) {
+      const hit = { x: 0, y: ray.y };
+      if (Math.abs(ray.y) > Hcm + 0.05) continue;
+      if (!isOpen(ray.y, band)) { if (state.aperture > 0) blocked(hit); continue; }
+      if (mirror) emitMirror(hit, ray.color); else emitLens(hit, ray.color);
+    }
+    if (state.aperture > 8 && img && !o.infinite) {
+      const ys = [];
+      for (let i = 0; i < 4; i++) ys.push(band.yMin + (band.yMax - band.yMin) * (0.12 + 0.76 * i / 3));
+      for (const y of ys) emitLensOrMirror(y, "rgba(255,220,160,.55)");
+      const y2 = ys[1];
+      const obj2 = { x: -o.s, y: o.h / 2 };
+      const img2 = { x: img.x, y: o.yPrime / 2 };
+      drawPair(obj2, img2, y2, "rgba(150,210,255,.55)");
+    }
+  }
+  function emitLensOrMirror(y, color) {
+    const hit = { x: 0, y };
+    if (mirror) emitMirror(hit, color); else emitLens(hit, color);
+  }
+  function drawPair(obj2, img2, y, color) {
+    const hit = { x: 0, y };
+    stroke(color, [to(obj2), to(hit)], { w: 1.25 });
+    const realSide = (mirror && img2.x <= 0.02) || (!mirror && img2.x >= -0.02);
+    if (realSide) stroke(color, [to(hit), to(img2)], { w: 1.25 });
+    else {
+      stroke("#b9dcff", [to(hit), to(img2)], { dash: [4, 4], w: 1.15, pulse: false });
+      const ux = hit.x - img2.x, uy = hit.y - img2.y, L = Math.hypot(ux, uy) || 1;
+      stroke(color, [to(hit), to({ x: hit.x + ux / L * 12, y: hit.y + uy / L * 12 })], { w: 1.25 });
+    }
+  }
+
+  if (o.plane && state.showRays) {
+    const hitsY = [o.h * 0.15, o.h, o.h * 1.35].filter(y => Math.abs(y) <= Hcm);
+    for (const y of hitsY) {
+      if (!isOpen(y, band)) { blocked({ x: 0, y }); continue; }
+      const hit = { x: 0, y };
+      const idir = { x: hit.x - obj.x, y: hit.y - obj.y };
+      const rd = norm(reflect(idir, { x: -1, y: 0 }));
+      stroke("#ffd56a", [to(obj), to(hit)], { glow: true });
+      const fwd = { x: hit.x + rd.x * 18, y: hit.y + rd.y * 18 };
+      stroke("#ffb020", [to(hit), to(fwd)], { glow: true });
+      const tBack = (hit.x - img.x) / (rd.x || 1e-6);
+      if (tBack > 0) {
+        const back = { x: hit.x - tBack * rd.x * 1.04, y: hit.y - tBack * rd.y * 1.04 };
+        stroke("#b9dcff", [to(hit), to(back)], { dash: [6, 5], w: 1.5, pulse: false });
+      }
+    }
+  }
+
+  if (mirror) mirrorShape(Hcm, state.mirrorKind, o.f);
+  else lensShape(sx(0), sy(0), Hcm * view.sc, state.lensKind === "concave");
+  hatchMask(Hcm, band);
+
+  drawArrowCm(obj.x, o.h, { color: "#ffb088", alpha: 1 });
+  label("วัตถุ", sx(obj.x), sy(o.h) - 16 * Math.sign(o.h || 1), "#ffc2a8");
+  spot("object", sx(obj.x), (sy(0) + sy(o.h)) / 2, 22);
+  spot("object", sx(obj.x), sy(o.h), 16);
+  spot("object", sx(obj.x), sy(0), 14);
+  spot("optic", sx(0), sy(0), 24);
+
+  if (o.infinite) {
+    label("ภาพที่ระยะอนันต์", mirror ? sx(-16) : sx(16), sy(o.h * 0.15), "#ffc857");
+  } else if (img) {
+    const virtual = mirror ? img.x > 0 : img.x < 0;
+    const xRaw = sx(img.x);
+    const onX = xRaw > 28 && xRaw < W - 28;
+    if (onX) {
+      const overlap = Math.abs(xRaw - sx(obj.x)) < 16;
+      const ix = xRaw + (overlap ? 20 : 0);
+      arrow(ix, sy(0), sy(img.y), { color: virtual ? "#9fd0ff" : "#8dffc6", alpha: bright, dashed: virtual });
+      const name = (virtual ? "ภาพเสมือน" : "ภาพจริง") + (overlap ? " (ทับระยะวัตถุ)" : "") + (state.aperture > 0 ? " · สว่าง " + Math.round(band.open * 100) + "%" : "");
+      label(name, ix, clamp(sy(img.y) - 16 * Math.sign(img.y || 1), 18, H - 18), virtual ? "#c7e6ff" : "#b9ffdf");
+    } else {
+      const ix = xRaw < 28 ? 86 : W - 86;
+      label((virtual ? "ภาพเสมือน" : "ภาพจริง") + " อยู่นอกจอ", ix, view.oy - 46, virtual ? "#c7e6ff" : "#b9ffdf");
+      label("s′ = " + fmt(o.sPrime) + " cm · y′ = " + fmt(o.yPrime) + " cm", ix, view.oy - 28, "#9ee6ff");
+    }
+  }
+  if (state.showRuler) {
+    const ly = state.ySign < 0 ? view.oy - 28 : view.oy + 34;
+    const sxObj = sx(-o.s / 2);
+    if (sxObj > 24 && sxObj < W - 24) label("s = " + fmt(o.s) + " cm", sxObj, ly, "#ffd78a");
+    if (!o.infinite && img && isFinite(o.sPrime)) {
+      const mx = sx(img.x / 2);
+      if (mx > 24 && mx < W - 24) label("s′ = " + fmt(o.sPrime) + " cm", mx, ly + 18, "#9ee6ff");
+    }
+  }
+  if (state.showProtractor) drawProtractor(sx(0), sy(0), 0, 78);
+}
+
+function drawProtractor(x, y, normalAng, radius) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(normalAng);
+  ctx.strokeStyle = "rgba(255,255,255,.4)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(0, 0, radius, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+  font(10); ctx.fillStyle = "rgba(232,238,251,.8)"; ctx.textAlign = "center";
+  for (let d = -90; d <= 90; d += 10) {
+    const a = d * Math.PI / 180;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * (radius - 8), Math.sin(a) * (radius - 8));
+    ctx.lineTo(Math.cos(a) * radius, Math.sin(a) * radius);
+    ctx.stroke();
+    if (d % 30 === 0) ctx.fillText(String(Math.abs(d)), Math.cos(a) * (radius + 12), Math.sin(a) * (radius + 12) + 3);
+  }
+  ctx.restore();
+  label("0° ตามเส้นแนวฉาก", x + radius + 8, y, "#9ee6ff", "left");
+}
+
+function angleWedge(x, y, a0, a1, radius, color, text) {
+  let d = a1 - a0;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  if (Math.abs(d) < 0.02) return;
+  ctx.save();
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.arc(x, y, radius, a0, a0 + d, d < 0);
+  ctx.closePath();
+  ctx.globalAlpha = 0.18; ctx.fill();
+  ctx.globalAlpha = 1; ctx.stroke();
+  const mid = a0 + d / 2;
+  label(text, x + Math.cos(mid) * (radius + 16), y + Math.sin(mid) * (radius + 16), color);
+  ctx.restore();
+}
+
+function drawInterface() {
+  const xI = W * 0.48, yI = H * 0.52;
+  ctx.fillStyle = mediumFill(state.n1, .28); ctx.fillRect(0, 0, xI, H);
+  ctx.fillStyle = mediumFill(state.n2, .28); ctx.fillRect(xI, 0, W - xI, H);
+  ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(xI, 28); ctx.lineTo(xI, H - 28); ctx.stroke();
+  label("รอยต่อ", xI, 18, "#e8eefb");
+  label(mediumTitle(state.n1), xI * 0.5, 42, "#d5e8ff");
+  label(mediumTitle(state.n2), xI + (W - xI) * 0.5, 42, "#d5e8ff");
+  if (state.showNormal) {
+    ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = "#9ee6ff";
+    ctx.beginPath(); ctx.moveTo(70, yI); ctx.lineTo(W - 70, yI); ctx.stroke(); ctx.restore();
+    label("เส้นแนวฉาก", 86, yI - 12, "#9ee6ff", "left");
+    rightAngle(xI, yI);
+  }
+  const th = state.theta * Math.PI / 180;
+  const sgn = state.raySign || -1;
+  const len = Math.min(210, W * 0.28);
+  const idir = norm({ x: Math.cos(th), y: -sgn * Math.sin(th) });
+  const src = { x: xI - idir.x * len, y: yI - idir.y * len };
+  const P = { x: xI, y: yI };
+  const law = snell(state.n1, state.theta, state.n2);
+  const rd = norm(reflect(idir, { x: -1, y: 0 }));
+  const td = law.tir ? null : refract(idir, { x: -1, y: 0 }, state.n1, state.n2);
+  const R = law.tir ? 1 : fresnel(state.n1, state.n2, th, law.theta2 == null ? null : law.theta2 * Math.PI / 180);
+  if (state.showRays) {
+    stroke("#ffd56a", [src, P], { glow: true, w: 2.6 });
+    stroke("#ffb020", [P, { x: P.x + rd.x * len, y: P.y + rd.y * len }], { glow: true, w: 1.2 + 2.2 * R });
+    if (td) stroke("#7ad7ff", [P, { x: P.x + td.x * len * 1.05, y: P.y + td.y * len * 1.05 }], { glow: true, w: 2.4 });
+    else label("สะท้อนกลับหมด", P.x + 16, P.y + sgn * 28, "#ff8aa0", "left");
+  }
+  const aInc = Math.atan2(-idir.y, -idir.x);
+  const aRef = Math.atan2(rd.y, rd.x);
+  const aNorL = Math.PI;
+  angleWedge(P.x, P.y, aNorL, aInc, 54, "#ffd56a", "θ₁ " + pretty(state.theta, 1) + "°");
+  angleWedge(P.x, P.y, aNorL, aRef, 78, "#ffb020", "θᵣ " + pretty(state.theta, 1) + "°");
+  if (td && law.theta2 != null) {
+    const aTr = Math.atan2(td.y, td.x);
+    angleWedge(P.x, P.y, 0, aTr, 64, "#7ad7ff", "θ₂ " + pretty(law.theta2, 1) + "°");
+  }
+  if (state.showProtractor) drawProtractor(P.x, P.y, Math.PI, 108);
+  if (law.critical != null && state.showNormal) {
+    const tc = law.critical * Math.PI / 180 * sgn;
+    ctx.save(); ctx.strokeStyle = "rgba(255,138,160,.9)"; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.lineTo(P.x - Math.cos(tc) * 120, P.y + Math.sin(tc) * 120); ctx.stroke();
+    ctx.restore();
+    label("θc " + pretty(law.critical, 1) + "°", P.x - Math.cos(tc) * 132, P.y + Math.sin(tc) * 132, "#ff8aa0");
+  }
+  spot("ray", src.x, src.y, 16);
+  ctx.save(); ctx.fillStyle = "#ffd56a"; ctx.beginPath(); ctx.arc(src.x, src.y, 7, 0, 7); ctx.fill(); ctx.restore();
+  label("ลากมุม", src.x, src.y - 16, "#ffd78a");
+  const v1 = C / state.n1, v2 = C / state.n2;
+  label("v₁ = " + (v1 / 1e8).toFixed(2) + "×10⁸ m/s", xI * 0.5, H - 36, "#d5e8ff");
+  label("v₂ = " + (v2 / 1e8).toFixed(2) + "×10⁸ m/s", xI + (W - xI) * 0.5, H - 36, "#d5e8ff");
+  label("สะท้อนประมาณ " + Math.round(R * 100) + "%", 16, H - 18, "#ffd78a", "left");
+}
+
+function mediumFill(n, a) {
+  if (n < 1.05) return "rgba(186,214,255," + (a * 0.35) + ")";
+  if (n < 1.36) return "rgba(48,130,196," + a + ")";
+  if (n < 1.9) return "rgba(150,198,230," + (a * 0.85) + ")";
+  return "rgba(176,150,230," + (a * 0.8) + ")";
+}
+function mediumTitle(n) {
+  const m = MEDIA.find(x => Math.abs(x[1] - n) < 0.005);
+  return (m ? m[0] : "ตัวกลาง") + "  n = " + n.toFixed(2);
+}
+function rightAngle(x, y) {
+  ctx.save(); ctx.strokeStyle = "#9ee6ff"; ctx.strokeRect(x - 8, y - 8, 8, 8); ctx.restore();
+}
+
+function drawFiber() {
+  const mid = H * 0.56, half = Math.min(34, H * 0.075);
+  const x0 = 78, x1 = W - 46;
+  ctx.fillStyle = mediumFill(state.n2, .35);
+  ctx.fillRect(x0, mid - half - 28, x1 - x0, half * 2 + 56);
+  ctx.fillStyle = mediumFill(state.n1, .55);
+  ctx.fillRect(x0, mid - half, x1 - x0, half * 2);
+  ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.strokeRect(x0, mid - half, x1 - x0, half * 2);
+  label("เปลือก n₂ = " + state.n2.toFixed(2), (x0 + x1) / 2, mid - half - 36, "#d5e8ff");
+  label("แกนใย n₁ = " + state.n1.toFixed(2), (x0 + x1) / 2, mid, "#fff");
+  const nCore = state.n1, nClad = state.n2;
+  const th = clamp(state.theta, 0, 89) * Math.PI / 180;
+  const sgn = state.raySign || 1;
+  const enter = { x: x0, y: mid };
+  const idir = norm({ x: Math.cos(th), y: sgn * Math.sin(th) });
+  const src = { x: enter.x - idir.x * 70, y: enter.y - idir.y * 70 };
+  const into = refract(idir, { x: -1, y: 0 }, 1, nCore) || idir;
+  if (state.showRays) stroke("#ffd56a", [src, enter], { glow: true });
+  let x = enter.x, y = enter.y, dir = norm(into);
+  const pts = [{ x, y }];
+  let leaked = false;
+  for (let b = 0; b < 16; b++) {
+    if (Math.abs(dir.y) < 1e-4) { pts.push({ x: x1, y }); break; }
+    const yWall = dir.y > 0 ? mid + half : mid - half;
+    const t = (yWall - y) / dir.y;
+    const xh = x + dir.x * t;
+    if (!(t > 0) || !(dir.x > 0.02)) break;
+    if (xh >= x1) {
+      const tt = (x1 - x) / dir.x;
+      pts.push({ x: x1, y: y + dir.y * tt });
+      break;
+    }
+    pts.push({ x: xh, y: yWall });
+    const nrm = { x: 0, y: yWall > mid ? 1 : -1 };
+    const out = refract(dir, nrm, nCore, nClad);
+    if (out == null && nCore > nClad) {
+      dir = norm(reflect(dir, nrm));
+      x = xh + dir.x * 0.8;
+      y = yWall + dir.y * 0.8;
+    } else {
+      leaked = true;
+      const d = out || dir;
+      pts.push({ x: xh + d.x * 70, y: yWall + d.y * 70 });
+      break;
+    }
+  }
+  if (state.showRays) stroke(leaked ? "#ff8aa0" : "#7ad7ff", pts, { glow: true, w: 2.4 });
+  label(leaked ? "แสงรั่วออกจากแกนใย" : "สะท้อนกลับหมดในแกนใย", x0 + 8, mid + half + 46, leaked ? "#ff8aa0" : "#8dffc6", "left");
+  spot("ray", src.x, src.y, 16);
+  ctx.save(); ctx.fillStyle = "#ffd56a"; ctx.beginPath(); ctx.arc(src.x, src.y, 7, 0, 7); ctx.fill(); ctx.restore();
+  const info = fiberInfo(nCore, nClad);
+  if (info.ok) label("φ ในใย " + pretty(info.phi, 1) + "°   รับได้ถึง θ ≈ " + pretty(info.accept, 1) + "°", x0 + 8, H - 28, "#ffd78a", "left");
+}
+
+function fiberInfo(nCore, nClad) {
+  const th = state.theta * Math.PI / 180;
+  const s = Math.sin(th) / nCore;
+  if (nCore <= nClad) return { ok: false, phi: s <= 1 ? Math.asin(s) * 180 / Math.PI : null };
+  const phi = Math.asin(clamp(s, 0, 1));
+  const tc = Math.asin(nClad / nCore);
+  const phiMax = Math.PI / 2 - tc;
+  const NA = Math.sqrt(Math.max(0, nCore * nCore - nClad * nClad));
+  return { ok: true, phi: phi * 180 / Math.PI, phiMax: phiMax * 180 / Math.PI, tc: tc * 180 / Math.PI, NA, accept: Math.asin(clamp(NA, 0, 1)) * 180 / Math.PI, leak: phi > phiMax + 1e-4 };
+}
+
+function drawDepth() {
+  const syf = H * 0.36, cx = W * 0.46;
+  const depthCm = clamp(state.s, 1, 100);
+  const room = H - syf - 36;
+  const px = Math.min(16, room / Math.max(depthCm, 8));
+  const depthPx = depthCm * px;
+  ctx.fillStyle = mediumFill(state.n2, .25); ctx.fillRect(0, 0, W, syf);
+  ctx.fillStyle = mediumFill(state.n1, .38); ctx.fillRect(0, syf, W, H - syf);
+  ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.beginPath(); ctx.moveTo(24, syf); ctx.lineTo(W - 24, syf); ctx.stroke();
+  label("ผู้มองอยู่ใน " + mediumTitle(state.n2), W * 0.5, 28, "#e8eefb");
+  label("วัตถุอยู่ใน " + mediumTitle(state.n1), W * 0.5, syf + 22, "#e8eefb");
+  const coin = { x: cx, y: syf + depthPx };
+  const sApp = depthCm * state.n2 / state.n1;
+  const yFormula = syf + sApp * px;
+  const angs = [11, 20].map(a => a * Math.PI / 180);
+  const backs = [];
+  for (const th of angs) {
+    const hit = { x: coin.x + Math.tan(th) * depthPx, y: syf };
+    const idir = norm({ x: hit.x - coin.x, y: hit.y - coin.y });
+    const out = refract(idir, { x: 0, y: 1 }, state.n1, state.n2);
+    if (state.showRays) stroke("#ffd56a", [coin, hit], { glow: true });
+    if (!out) {
+      const rd = reflect(idir, { x: 0, y: 1 });
+      if (state.showRays) stroke("#ffb020", [hit, { x: hit.x + rd.x * 80, y: hit.y + rd.y * 80 }], { glow: true });
+      continue;
+    }
+    if (state.showRays) stroke("#7ad7ff", [hit, { x: hit.x + out.x * 150, y: hit.y + out.y * 150 }], { glow: true });
+    backs.push({ p: hit, d: { x: -out.x, y: -out.y } });
+    const back = { x: -out.x, y: -out.y };
+    const yStop = yFormula + 8;
+    const tBack = back.y > 0.02 ? (yStop - hit.y) / back.y : depthPx;
+    if (state.showRays && tBack > 0) stroke("#b9dcff", [hit, { x: hit.x + back.x * tBack, y: hit.y + back.y * tBack }], { dash: [6, 5], w: 1.5, pulse: false });
+  }
+  let meet = null;
+  if (backs.length >= 2) {
+    const A = backs[0], B = backs[1];
+    const den = A.d.x * B.d.y - A.d.y * B.d.x;
+    if (Math.abs(den) > 1e-6) {
+      const t = ((B.p.x - A.p.x) * B.d.y - (B.p.y - A.p.y) * B.d.x) / den;
+      meet = { x: A.p.x + A.d.x * t, y: A.p.y + A.d.y * t };
+    }
+  }
+  ctx.save();
+  ctx.strokeStyle = "#ffd56a"; ctx.fillStyle = "#ffd56a";
+  ctx.beginPath(); ctx.ellipse(coin.x, coin.y, 16, 7, 0, 0, 7); ctx.fill();
+  ctx.restore();
+  label("วัตถุจริง", coin.x + 22, coin.y, "#ffd78a", "left");
+  ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = "#9ee6ff";
+  ctx.beginPath(); ctx.ellipse(cx, yFormula, 16, 7, 0, 0, 7); ctx.stroke(); ctx.restore();
+  label("ลึกปรากฏ (สูตร)", cx + 22, yFormula, "#9ee6ff", "left");
+  if (meet && meet.y > syf - 10 && meet.y < H) {
+    ctx.save(); ctx.fillStyle = "rgba(185,220,255,.9)"; ctx.beginPath(); ctx.arc(meet.x, meet.y, 4, 0, 7); ctx.fill(); ctx.restore();
+  }
+  dimV(cx + 78, syf, coin.y, "ลึกจริง " + pretty(depthCm, 1) + " cm", "#ffd78a", "left");
+  dimV(cx - 78, syf, yFormula, "ลึกปรากฏ " + pretty(sApp, 1) + " cm", "#9ee6ff", "right");
+  ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(cx, syf); ctx.lineTo(cx, Math.max(coin.y, yFormula) + 16); ctx.stroke(); ctx.restore();
+  if (state.showNormal) label("เส้นแนวฉาก", cx + 8, (syf + coin.y) / 2, "#9ee6ff", "left");
+}
+
+function dimV(x, y1, y2, text, color, align) {
+  const top = Math.min(y1, y2), bot = Math.max(y1, y2);
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bot); ctx.moveTo(x - 5, top); ctx.lineTo(x + 5, top); ctx.moveTo(x - 5, bot); ctx.lineTo(x + 5, bot); ctx.stroke();
+  ctx.restore();
+  const left = align === "left";
+  label(text, x + (left ? 8 : -8), (top + bot) / 2, color, left ? "left" : "right");
+}
+
+function prismVerts(cx, cy, side, apexDeg) {
+  const A = apexDeg * Math.PI / 180;
+  const h = side * Math.cos(A / 2);
+  const half = side * Math.sin(A / 2);
+  const apex = { x: cx, y: cy - h * 0.58 };
+  return [apex, { x: cx - half, y: apex.y + h }, { x: cx + half, y: apex.y + h }];
+}
+function drawPrism() {
+  const side = Math.min(W, H) * 0.42;
+  const verts = prismVerts(W * 0.52, H * 0.56, side, state.apex);
+  const [apex, left, right] = verts;
+  ctx.beginPath(); ctx.moveTo(apex.x, apex.y); ctx.lineTo(left.x, left.y); ctx.lineTo(right.x, right.y); ctx.closePath();
+  ctx.fillStyle = mediumFill(state.n2, .35); ctx.fill();
+  ctx.strokeStyle = "rgba(220,235,255,.9)"; ctx.lineWidth = 2; ctx.stroke();
+  label("ปริซึม  n = " + state.n2.toFixed(2), apex.x, left.y + 28, "#d5e8ff");
+  label("อากาศ n₁ = " + state.n1.toFixed(2), 80, 36, "#d5e8ff", "left");
+  const target = { x: apex.x + (left.x - apex.x) * 0.46, y: apex.y + (left.y - apex.y) * 0.46 };
+  const tilt = state.theta * Math.PI / 180;
+  const dir = norm({ x: Math.cos(tilt), y: Math.sin(tilt) });
+  const start = { x: target.x - dir.x * 230, y: target.y - dir.y * 230 };
+  spot("ray", start.x, start.y, 16);
+  ctx.save(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(start.x, start.y, 6, 0, 7); ctx.fill(); ctx.restore();
+  let any = false;
+  for (const col of SPECTRUM) {
+    const hit = tracePrism(verts, start, dir, state.n1, state.n2 + col.dn);
+    if (!hit || !hit.pts) continue;
+    any = true;
+    if (state.showRays) stroke(col.hex, hit.pts, { w: col.dn === 0 ? 2.4 : 1.5, glow: col.dn === 0 });
+  }
+  if (!any) banner("รังสีไม่เข้าปริซึม ลองลดมุมหรือเลื่อนทิศรังสี");
+  const green = tracePrism(verts, start, dir, state.n1, state.n2);
+  if (green && state.showNormal && green.pts && green.pts[1]) {
+    label("θ₁ = " + pretty(green.theta1 * 180 / Math.PI, 1) + "°", green.pts[1].x - 12, green.pts[1].y - 16, "#ffd78a", "right");
+  }
+  if (state.showProtractor && green && green.pts) drawProtractor(green.pts[1].x, green.pts[1].y, 0, 70);
+}
+
+function drawRainbow() {
+  const R = Math.min(W, H) * 0.2, cx = W * 0.58, cy = H * 0.48;
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, "#17315f"); sky.addColorStop(1, "#0e1a30");
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.translate(W * 0.18, H * 0.72);
+  for (let i = 0; i < 7; i++) {
+    ctx.strokeStyle = SPECTRUM[6 - i].hex; ctx.lineWidth = 6; ctx.globalAlpha = 0.85;
+    ctx.beginPath(); ctx.arc(0, 0, 46 + i * 8, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+  }
+  ctx.restore();
+  label("รุ้งปฐมภูมิ ม่วงวงใน แดงวงนอก", W * 0.18, H * 0.72 + 78, "#ffd78a");
+  ctx.fillStyle = "#ffd56a"; ctx.beginPath(); ctx.arc(70, 70, 16, 0, 7); ctx.fill();
+  label("ดวงอาทิตย์", 70, 96, "#ffd78a");
+  ctx.beginPath(); ctx.fillStyle = "rgba(120,190,255,.2)"; ctx.strokeStyle = "rgba(190,230,255,.8)";
+  ctx.arc(cx, cy, R, 0, 7); ctx.fill(); ctx.stroke();
+  label("หยดน้ำ n = " + state.n2.toFixed(3), cx, cy, "#e8eefb");
+  const samples = [0.45, 0.62, 0.78, 0.86];
+  samples.forEach((b, i) => {
+    const red = traceDrop(-b * R, state.n2 - 0.002, R, cx, cy);
+    const vio = traceDrop(-b * R, state.n2 + 0.01, R, cx, cy);
+    if (red && red.pts && state.showRays) stroke(i === 3 ? "#ffd56a" : "rgba(255,213,106,.35)", red.pts.slice(0, 4), { w: i === 3 ? 2 : 1.2 });
+    if (red && red.pts && red.d3 && state.showRays) stroke("#ff5d73", red.pts.slice(3), { w: 2 });
+    if (vio && vio.pts && vio.d3 && state.showRays && i === 3) stroke("#b388ff", vio.pts.slice(3), { w: 2 });
+  });
+  const best = rainbowAngles(state.n2);
+  label("มุมมองแดงประมาณ " + pretty(best.red, 1) + "°   ม่วงประมาณ " + pretty(best.violet, 1) + "°", 16, H - 22, "#ffd78a", "left");
+}
+let rainbowCache = null;
+function rainbowAngles(n) {
+  if (rainbowCache && rainbowCache.n === n) return rainbowCache.val;
+  let red = null, violet = null, bestR = 0, bestV = 0;
+  for (let i = 40; i <= 98; i++) {
+    const b = (i / 100) * 80;
+    const r = traceDrop(-b, n - 0.002, 80, 0, 0);
+    const v = traceDrop(-b, n + 0.01, 80, 0, 0);
+    if (r && r.angle > bestR) { bestR = r.angle; red = r.angle; }
+    if (v && v.angle > bestV) { bestV = v.angle; violet = v.angle; }
+  }
+  const val = { red: red == null ? 42 : red, violet: violet == null ? 40 : violet };
+  rainbowCache = { n, val };
+  return val;
+}
+
+function nHeight(h) {
+  return 1 + state.grad * 0.28 * (1 - Math.exp(-Math.max(0, h) / 140));
+}
+function traceMirage(x, y, dx, dy, ground, steps) {
+  const pts = [{ x, y }];
+  const ds = 3.2;
+  for (let i = 0; i < steps; i++) {
+    const h = ground - y;
+    const eps = 3;
+    const dn = (nHeight(h - eps) - nHeight(h + eps)) / (2 * eps);
+    const gy = state.gFlip * dn;
+    const n = Math.max(0.2, nHeight(h));
+    const vdot = dy * gy;
+    let ax = (0 - dx * vdot) / n;
+    let ay = (gy - dy * vdot) / n;
+    dx += ax * ds; dy += ay * ds;
+    const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+    x += dx * ds; y += dy * ds;
+    if (y >= ground - 1) { pts.push({ x, y: ground - 1 }); break; }
+    if (x < -20 || x > W + 20 || y < -20) break;
+    pts.push({ x, y });
+  }
+  return pts;
+}
+function calibrateMirage() {
+  const ground = 500, y0 = 180;
+  state.gFlip = 1;
+  const pts = traceMirage(0, y0, 0.92, 0.28, ground, 70);
+  const end = pts[pts.length - 1];
+  const straight = y0 + (0.28 / 0.92) * end.x;
+  if (end.y > straight) state.gFlip = -1;
+}
+function drawMirage() {
+  const ground = H * 0.78;
+  const sky = ctx.createLinearGradient(0, 0, 0, ground);
+  sky.addColorStop(0, "#8ecbff"); sky.addColorStop(0.45, "#f2d7a2"); sky.addColorStop(1, "#e7b07a");
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, ground);
+  ctx.fillStyle = "#6b4a32"; ctx.fillRect(0, ground, W, H - ground);
+  for (let i = 0; i < 6; i++) {
+    ctx.strokeStyle = "rgba(255,255,255,.18)";
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 8) {
+      const y = ground + 8 + i * 7 + Math.sin(x * 0.05 + i) * 2;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  label("พื้นร้อน n ต่ำ", 16, ground + 22, "#ffd9b0", "left");
+  const treeX = W * 0.18;
+  ctx.fillStyle = "#2f6b3a"; ctx.beginPath(); ctx.arc(treeX, ground - 78, 26, 0, 7); ctx.fill();
+  ctx.fillStyle = "#6b4423"; ctx.fillRect(treeX - 4, ground - 70, 8, 70);
+  label("วัตถุ", treeX, ground - 112, "#e8eefb");
+  const rays = [
+    traceMirage(treeX + 10, ground - 90, 0.96, 0.22, ground, 220),
+    traceMirage(40, 70, 0.9, 0.42, ground, 240),
+    traceMirage(30, 120, 0.94, 0.28, ground, 220)
+  ];
+  const cols = ["#ffd56a", "#fff2c4", "#ffe08a"];
+  rays.forEach((pts, i) => { if (state.showRays) stroke(cols[i], pts, { glow: i === 0, w: i === 0 ? 2.4 : 1.5 }); });
+  const main = rays[0];
+  if (main.length > 8) {
+    let eye = main[main.length - 1], idx = main.length - 1;
+    for (let i = main.length - 1; i >= 1; i--) {
+      if (main[i].x > treeX + 80 && main[i].x < W - 36 && main[i].y > 30 && main[i].y < ground - 16) {
+        eye = main[i]; idx = i; break;
+      }
+    }
+    const prev = main[Math.max(0, idx - 4)];
+    const dx = eye.x - prev.x, dy = eye.y - prev.y;
+    ctx.save(); ctx.fillStyle = "#1c1404"; ctx.beginPath(); ctx.arc(eye.x, eye.y, 8, 0, 7); ctx.fill(); ctx.restore();
+    label("ตา", eye.x, eye.y - 16, "#1c1404");
+    if (Math.abs(dy) > 0.5) {
+      const t = (ground + 28 - eye.y) / (-dy);
+      const puddle = { x: eye.x + t * (-dx), y: ground + 28 };
+      if (t > 0 && puddle.x > 20 && puddle.x < W - 20) {
+        stroke("#9ee6ff", [eye, puddle], { dash: [6, 5], w: 1.6, pulse: false });
+        ctx.save(); ctx.globalAlpha = 0.55; ctx.fillStyle = "#9fd0ff";
+        ctx.beginPath(); ctx.arc(puddle.x, ground + 22, 14, 0, 7); ctx.fill(); ctx.restore();
+        label("ภาพเสมือน", puddle.x, ground + 44, "#f3fbff");
+      }
+    }
+  }
+}
+
+function drawMicroscope() {
+  const fo = state.fo, fe = state.fe, s = Math.max(0.05, state.s), h = state.y * state.ySign;
+  const im = imageDist(s, fo);
+  if (!im.ok || im.infinite || !(im.sPrime > 0)) {
+    banner("กล้องจุลทรรศน์ต้องวางวัตถุเลยจุดโฟกัสของเลนส์ใกล้วัตถุ (s > fₒ)\nจึงจะได้ภาพจริงหัวกลับ แล้วเลนส์ใกล้ตาขยายต่อ");
+    return null;
+  }
+  const D = 25, mObj = -im.sPrime / s, Me = D / fe, mTot = mObj * Me;
+  const gap = im.sPrime, tube = gap + fe, total = s + tube + 4;
+  const hMax = Math.max(Math.abs(h), Math.abs(mObj * h), 1.2);
+  const sc = clamp(Math.min((W - 90) / total, (H * 0.32) / hMax), 2, 48);
+  const y0 = H * 0.6, x0 = 48;
+  const X = cm => x0 + cm * sc, Y = cm => y0 - cm * sc;
+  const xL1 = X(s), xI = X(s + gap), xL2 = X(s + tube);
+  ctx.save(); ctx.setLineDash([5, 6]); ctx.strokeStyle = "rgba(255,255,255,.4)";
+  ctx.beginPath(); ctx.moveTo(24, y0); ctx.lineTo(W - 24, y0); ctx.stroke(); ctx.restore();
+  const hh1 = clamp(Math.max(Math.abs(h) * sc, 18) + 26, 40, H * 0.26);
+  const hh2 = clamp(Math.max(Math.abs(mObj * h) * sc * 0.45, 18) + 22, 36, H * 0.24);
+  lensShape(xL1, y0, hh1, false); lensShape(xL2, y0, hh2, false);
+  label("เลนส์ใกล้วัตถุ", xL1, y0 - hh1 - 16, "#d5e8ff");
+  label("เลนส์ใกล้ตา", xL2, y0 - hh2 - 16, "#d5e8ff");
+  const yTip = Y(h), yImg = Y(mObj * h);
+  if (state.showRays) {
+    stroke("#ffd56a", [{ x: X(0), y: yTip }, { x: xL1, y: yTip }, { x: xI, y: yImg }], { glow: true });
+    stroke("#8ec5ff", [{ x: X(0), y: yTip }, { x: xL1, y: y0 }, { x: xI, y: yImg }], { glow: true });
+    const yA = y0 - hh2 * 0.45, yB = y0 + hh2 * 0.45;
+    const dir = norm({ x: fe, y: -(mObj * h) });
+    const sdir = { x: dir.x, y: -dir.y };
+    stroke("#7dffb3", [{ x: xI, y: yImg }, { x: xL2, y: yA }], { glow: true });
+    stroke("#7dffb3", [{ x: xI, y: yImg }, { x: xL2, y: yB }], { glow: true });
+    stroke("#ffd56a", [{ x: xL2, y: yA }, { x: xL2 + sdir.x * 70, y: yA + sdir.y * 70 }], { glow: true });
+    stroke("#ffd56a", [{ x: xL2, y: yB }, { x: xL2 + sdir.x * 70, y: yB + sdir.y * 70 }], { glow: true });
+  }
+  arrow(X(0), y0, yTip, { color: "#ffb088" });
+  arrow(xI, y0, yImg, { color: "#8dffc6", alpha: 0.95 });
+  label("วัตถุ", X(0), yTip - 14 * Math.sign(h || 1), "#ffc2a8");
+  label("ภาพกลางจริง", xI, yImg - 14 * Math.sign(mObj * h || -1), "#b9ffdf");
+  const eyeX = Math.min(W - 30, xL2 + 78);
+  ctx.save(); ctx.fillStyle = "#e8eefb"; ctx.beginPath(); ctx.ellipse(eyeX, y0, 16, 10, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "#1c1404"; ctx.beginPath(); ctx.arc(eyeX + 4, y0, 4, 0, 7); ctx.fill(); ctx.restore();
+  label("ตา", eyeX, y0 + 22, "#e8eefb");
+  label("s = " + pretty(s, 2) + " cm", (X(0) + xL1) / 2, y0 + 28, "#ffd78a");
+  label("s′ = " + pretty(im.sPrime, 2) + " cm", (xL1 + xI) / 2, y0 + 28, "#9ee6ff");
+  label("fₑ", (xI + xL2) / 2, y0 + 28, "#cbbdff");
+  label("ภาพสุดท้ายเสมือนหัวกลับที่ ∞", eyeX - 10, y0 - 36, "#ffd78a", "right");
+  return { D, mObj, Me, mTot, sPrime: im.sPrime, tube, s, h };
+}
+
+function drawTelescope() {
+  const fo = state.fo, fe = state.fe, alpha = state.alpha * Math.PI / 180;
+  const yInt = -fo * Math.tan(alpha);
+  const sep = fo + fe;
+  const sc = clamp(Math.min((W - 120) / (sep + 10), (H * 0.28) / (Math.abs(yInt) + 2)), 1.6, 16);
+  const y0 = H * 0.58, x0 = 90;
+  const X = cm => x0 + cm * sc, Y = cm => y0 - cm * sc;
+  ctx.save(); ctx.setLineDash([5, 6]); ctx.strokeStyle = "rgba(255,255,255,.4)";
+  ctx.beginPath(); ctx.moveTo(20, y0); ctx.lineTo(W - 20, y0); ctx.stroke(); ctx.restore();
+  const xL1 = X(0), xI = X(fo), xL2 = X(sep);
+  const hh = clamp(Math.abs(yInt) * sc + 30, 42, H * 0.24);
+  lensShape(xL1, y0, hh, false); lensShape(xL2, y0, hh * 0.72, false);
+  label("เลนส์ใกล้วัตถุ", xL1, y0 - hh - 14, "#d5e8ff");
+  label("เลนส์ใกล้ตา", xL2, y0 - hh * 0.72 - 14, "#d5e8ff");
+  arrow(x0 - 58, y0, y0 - 36, { color: "#ffb088" });
+  label("วัตถุไกล (สัญลักษณ์หัวตั้ง)", x0 - 58, y0 - 52, "#ffc2a8");
+  const hits = [-0.55, 0, 0.5].map(k => k * (hh / sc) * 0.75);
+  const dirIn = { x: Math.cos(alpha), y: -Math.sin(alpha) };
+  for (const p of hits) {
+    const hit = { x: 0, y: p };
+    const back = { x: -8, y: p + 8 * Math.tan(alpha) };
+    if (state.showRays) {
+      stroke("#ffd56a", [{ x: X(back.x), y: Y(back.y) }, { x: X(hit.x), y: Y(hit.y) }], { glow: true });
+      stroke("#ffd56a", [{ x: xL1, y: Y(p) }, { x: xI, y: Y(yInt) }], { glow: true });
+    }
+  }
+  arrow(xI, y0, Y(yInt), { color: "#8dffc6" });
+  label("ภาพกลางหัวกลับ", xI + 8, Y(yInt) + 16, "#b9ffdf", "left");
+  const dir = norm({ x: fe, y: -yInt });
+  const sdir = { x: dir.x, y: -dir.y };
+  const yA = y0 - hh * 0.28, yB = y0 + hh * 0.28;
+  if (state.showRays) {
+    stroke("#7dffb3", [{ x: xI, y: Y(yInt) }, { x: xL2, y: yA }], { glow: true });
+    stroke("#7dffb3", [{ x: xI, y: Y(yInt) }, { x: xL2, y: yB }], { glow: true });
+    stroke("#ffd56a", [{ x: xL2, y: yA }, { x: xL2 + sdir.x * 80, y: yA + sdir.y * 80 }], { glow: true });
+    stroke("#ffd56a", [{ x: xL2, y: yB }, { x: xL2 + sdir.x * 80, y: yB + sdir.y * 80 }], { glow: true });
+  }
+  angleWedge(xL1, y0, 0, alpha, 46, "#ffd56a", "α");
+  const beta = Math.atan(Math.abs(yInt) / fe);
+  angleWedge(xL2, y0, 0, -beta, 46, "#7ad7ff", "β");
+  const eyeX = Math.min(W - 28, xL2 + 92);
+  ctx.save(); ctx.fillStyle = "#e8eefb"; ctx.beginPath(); ctx.ellipse(eyeX, y0, 16, 10, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "#1c1404"; ctx.beginPath(); ctx.arc(eyeX + 4, y0, 4, 0, 7); ctx.fill(); ctx.restore();
+  label("ตา", eyeX, y0 + 24, "#e8eefb");
+  label("fₒ + fₑ = " + pretty(sep, 1) + " cm", (xL1 + xL2) / 2, y0 + 36, "#ffd78a");
+  const M = -fo / fe;
+  const bDeg = beta * 180 / Math.PI, aDeg = state.alpha;
+  return { M, beta: bDeg, alpha: aDeg, ratio: bDeg / aDeg, sep, yInt };
+}
+
+function draw(time) {
+  paths = []; hotspots.length = 0;
+  bg();
+  if (state.mode === "mirror" || state.mode === "lens") drawOpticScene();
+  else if (state.mode === "snell") {
+    if (state.snellKind === "fiber") drawFiber(); else drawInterface();
+  } else if (state.mode === "phenomena") {
+    if (state.phenomKind === "depth") drawDepth();
+    else if (state.phenomKind === "prism") drawPrism();
+    else if (state.phenomKind === "rainbow") drawRainbow();
+    else drawMirage();
+  } else if (state.instKind === "microscope") drawMicroscope();
+  else drawTelescope();
+  pulses(time);
+  renderSide();
+}
+
+function card(k, v, s, cls, wide) {
+  return '<div class="stat' + (wide ? " wide" : "") + '"><div class="k">' + k + '</div><div class="v ' + (cls || "") + '">' + v + '</div>' + (s ? '<div class="s">' + s + "</div>" : "") + "</div>";
+}
+function signClass(n) { return !isFinite(n) ? "inf" : n < 0 ? "neg" : "pos"; }
+
+function renderSide() {
+  const key = [state.mode, state.mirrorKind, state.lensKind, state.snellKind, state.phenomKind, state.instKind, state.n1, state.n2, state.f, state.s, state.y, state.ySign, state.theta, state.raySign, state.apex, state.aperture, state.fo, state.fe, state.alpha, state.grad, state.showRays, state.showNormal, W | 0, H | 0].join("|");
+  if (key === renderSide.key) return;
+  renderSide.key = key;
+  const box = buildInfo();
+  $("cards").innerHTML = box.cards;
+  $("formula").innerHTML = box.formula;
+  $("mis").innerHTML = box.mis;
+  $("hud").textContent = box.hud;
+  $("legend").innerHTML = box.legend;
+  $("graphcap").textContent = box.gcap;
+  drawGraph(box);
+}
+function misItem(t, d) { return "<p><b>" + t + "</b><br>" + d + "</p>"; }
+
+function buildInfo() {
+  const legend = [];
+  const addL = (c, t) => legend.push('<span class="lg"><i class="dot" style="background:' + c + '"></i>' + t + "</span>");
+  if (state.mode === "mirror" || state.mode === "lens") {
+    const o = opticNow();
+    if (state.mode === "mirror" && state.mirrorKind === "plane") {
+      addL("#ffd56a", "รังสีตกกระทบ"); addL("#ffb020", "รังสีสะท้อน"); addL("#9fd0ff", "แนวเสมือน");
+    } else {
+      addL("#ffb088", "วัตถุ"); addL("#ffd56a", "รังสีขนาน"); addL("#7dffb3", "รังสีโฟกัส");
+      addL("#8ec5ff", state.mode === "mirror" ? "รังสีผ่าน C" : "รังสีศูนย์กลาง"); addL("#9fd0ff", "แนวเสมือน");
+    }
+    const open = Math.round(openBand(10, state.aperture / 100).open * 100);
+    let cards = "", formula = "", hud = "";
+    if (!o.ok) {
+      cards = card("ระยะภาพ s′", "—", "ระยะวัตถุต้องมากกว่าศูนย์", "", true);
+      formula = "<div class='eq'>ยังไม่นิยามภาพเมื่อ s = 0</div>";
+    } else if (o.plane) {
+      hud = "กระจกระนาบ · " + words(o.sPrime, o.m);
+      cards = card("s′", fmt(o.sPrime) + " cm", "หลังกระจก", "neg")
+        + card("m", fmt(o.m, 2), "หัวตั้ง ขนาดเท่า", "pos")
+        + card("ชนิดภาพ", words(o.sPrime, o.m), "แนวรังสีประไปตัดหลังกระจก", "", true);
+      formula = "<div class='eq'>กระจกเงาระนาบ</div>"
+        + "<div class='calc'>s′ = −s = −(" + pretty(o.s, 2) + ") = " + fmt(o.sPrime) + " cm</div>"
+        + "<div class='calc'>m = +1 · y′ = y = " + fmt(o.h, 2) + " cm</div>"
+        + "<div class='sub'>ไม่ใช้ 1/f = 1/s + 1/s′ เพราะ R → ∞</div>"
+        + "<div class='sub'>s′ เป็นลบ = ภาพเสมือนหลังกระจก · m เป็นบวก = หัวตั้ง</div>";
+    } else {
+      hud = caseText(o.s, o.f, false, o.kind);
+      const spTxt = o.infinite ? "∞" : fmt(o.sPrime) + " cm";
+      const mTxt = o.infinite ? "∞" : fmt(o.m, 2);
+      cards = card("s′", spTxt, o.infinite ? "รังสีออกขนาน" : where(o.sPrime, o.kind), signClass(o.sPrime))
+        + card("m", mTxt, o.infinite ? "ไม่เกิดภาพในระยะจำกัด" : (o.m < 0 ? "เครื่องหมายลบ = หัวกลับ" : "เครื่องหมายบวก = หัวตั้ง"), signClass(o.m))
+        + card("ชนิดภาพ", o.infinite ? "ภาพที่ระยะอนันต์" : words(o.sPrime, o.m), "ความสว่างสัมพัทธ์ " + open + "%", "", true)
+        + card("f", fmt(o.f) + " cm", fWord(o.f, o.kind), signClass(o.f))
+        + card(o.kind === "mirror" ? "R = 2f" : "y′", o.kind === "mirror" ? fmt(o.R) + " cm" : (o.infinite ? "∞" : fmt(o.yPrime) + " cm"), o.kind === "mirror" ? "รัศมีความโค้ง" : "ความสูงภาพ", signClass(o.kind === "mirror" ? o.R : o.yPrime));
+      if (o.infinite) {
+        formula = "<div class='eq'>1/f = 1/s + 1/s′</div>"
+          + "<div class='calc'>s = f = " + fmt(o.f) + " cm จึงได้ 1/s′ = 0</div>"
+          + "<div class='calc'>s′ → ∞</div>";
+      } else {
+        const inv = 1 / o.f - 1 / o.s;
+        formula = "<div class='eq'>1/f = 1/s + 1/s′</div>"
+          + "<div class='sub'>f = " + fmt(o.f) + " cm · " + fWord(o.f, o.kind) + "</div>"
+          + "<div class='sub'>s = " + fmt(o.s) + " cm · วัตถุจริงด้านหน้า</div>"
+          + "<div class='calc'>1/s′ = 1/(" + fmt(o.f) + ") − 1/(" + fmt(o.s) + ") = " + (inv >= 0 ? "+" : "−") + Math.abs(inv).toFixed(5) + " cm⁻¹</div>"
+          + "<div class='calc'>s′ = " + fmt(o.sPrime) + " cm · " + where(o.sPrime, o.kind) + "</div>"
+          + "<div class='eq'>m = −s′/s = −(" + fmt(o.sPrime) + ")/(" + fmt(o.s) + ") = " + fmt(o.m) + "</div>"
+          + "<div class='calc'>y′ = my = " + fmt(o.yPrime) + " cm</div>"
+          + (o.kind === "mirror" ? "<div class='sub'>R = 2f = " + fmt(o.R) + " cm</div>" : "")
+          + "<div class='sub'>สูตรนี้เป็นการประมาณรังสีใกล้แกน</div>";
+      }
+    }
+    const tips = [];
+    if (state.aperture >= 20) tips.push(misItem("บังครึ่งหนึ่งแล้วภาพไม่หายครึ่ง", "รังสีจากทุกจุดบนวัตถุยังผ่านส่วนที่เปิดอยู่ไปตัดกันที่ภาพเดิมทั้งภาพ ความสว่างลดลงตามพื้นที่ที่ยังรับแสง ตอนนี้เหลือประมาณ " + open + "%"));
+    if (!o.plane && !o.infinite && o.sPrime < 0) tips.push(misItem("ภาพเสมือนไม่ใช่จุดตัดของรังสีจริง", "รังสีสะท้อนหรือหักเหจริงกระจายออกจากกัน ภาพเกิดเมื่อต่อแนวรังสีย้อนกลับเป็นเส้นประไปตัดกัน"));
+    if (!o.plane && o.f < 0) tips.push(misItem("เครื่องหมายลบของ f ไม่ได้แปลว่าคำนวณผิด", "ตาม สสวท. f และ R เป็นลบสำหรับเลนส์เว้าและกระจกนูน ต้องแทนเครื่องหมายนี้ลงในสูตรทุกครั้ง"));
+    if (!tips.length) tips.push(misItem("วัดมุมจากเส้นแนวฉาก และอย่าลืมเครื่องหมาย", "มุมตกกระทบกับมุมสะท้อนวัดจากเส้นแนวฉาก ไม่ใช่จากผิวกระจก ส่วน s′ เป็นลบแปลว่าภาพเสมือน และ m เป็นลบแปลว่าหัวกลับ"));
+    return { cards, formula, mis: tips.slice(0, 2).join(""), hud: hud || words(o.sPrime, o.m), legend: legend.join(""), gcap: o.plane ? "ความสัมพันธ์ s′ = −s" : "กราฟ s′ เทียบกับ s ที่ค่า f คงที่ เส้นตั้งคือ s = f" };
+  }
+
+  if (state.mode === "snell") {
+    addL("#ffd56a", "รังสีตกกระทบ"); addL("#ffb020", "รังสีสะท้อน"); addL("#7ad7ff", "รังสีหักเห");
+    if (state.snellKind === "fiber") {
+      const info = fiberInfo(state.n1, state.n2);
+      const cards = card("φ ในแกนใย", info.phi == null ? "—" : pretty(info.phi, 1) + "°", "มุมกับแกนหลังหักเหเข้าปลายใย", "")
+        + card("θc", info.tc == null ? "ไม่มี" : pretty(info.tc, 1) + "°", "วัดจากเส้นแนวฉากของผนัง", "")
+        + card("φₛᵤₓ", info.phiMax == null ? "—" : pretty(info.phiMax, 1) + "°", info.leak ? "มุมในใยเกินค่านี้ จึงรั่ว" : "ยังไม่เกิน แสงสะท้อนกลับหมด", "", true)
+        + card("NA", info.NA == null ? "—" : info.NA.toFixed(3), "รูรับแสงเชิงตัวเลข √(n₁² − n₂²)", "")
+        + card("มุมรับแสง", info.accept == null ? "—" : pretty(info.accept, 1) + "°", "มุมนอกสุดที่ยังนำในใยได้ จากอากาศ", "");
+      const formula = "<div class='eq'>n₀ sin θ = n₁ sin φ</div>"
+        + "<div class='calc'>1 · sin " + pretty(state.theta, 1) + "° = " + state.n1.toFixed(2) + " · sin φ</div>"
+        + "<div class='calc'>φ = " + (info.phi == null ? "—" : pretty(info.phi, 1) + "°") + "</div>"
+        + "<div class='eq'>sin θc = n₂ / n₁</div>"
+        + "<div class='sub'>สะท้อนกลับหมดที่ผนังเมื่อมุมตกกระทบที่ผนังมากกว่า θc หรือ φ &lt; 90° − θc</div>"
+        + "<div class='calc'>NA = √(n₁² − n₂²) = " + (info.NA == null ? "—" : info.NA.toFixed(3)) + "</div>";
+      const mis = info.ok ? (info.leak
+        ? misItem("แสงไม่ได้อยู่ในเส้นใยเสมอ", "ถ้ามุมชันเกินมุมรับแสง รังสีกระทบผนังด้วยมุมเล็กกว่ามุมวิกฤต จึงหักเหรั่วออก ใยนำแสงอาศัยการสะท้อนกลับหมดเท่านั้น")
+        : misItem("สะท้อนกลับหมดเกิดได้ทางเดียว", "แสงต้องเดินจากแกนใยที่ n สูงไปเปลือกที่ n ต่ำ และมุมตกกระทบที่ผนังต้องโตกว่า θc มุมในสูตรวัดจากเส้นแนวฉาก ไม่ใช่จากแกนใย"))
+        : misItem("เปลือกต้องมี n ต่ำกว่าแกน", "ถ้า n₂ ≥ n₁ จะไม่มีมุมวิกฤต แสงหักเหออกทุกมุม");
+      return { cards, formula, mis, hud: info.leak ? "เส้นใยนำแสง · แสงรั่ว" : "เส้นใยนำแสง · สะท้อนกลับหมด", legend: legend.join(""), gcap: "กราฟกฎของสเนลล์ที่ปลายใยจากอากาศเข้าแกน" };
+    }
+    const law = snell(state.n1, state.theta, state.n2);
+    const th1 = state.theta * Math.PI / 180;
+    const R = law.tir ? 1 : fresnel(state.n1, state.n2, th1, law.theta2 * Math.PI / 180);
+    const cards = card("θ₂", law.tir ? "ไม่มี" : pretty(law.theta2, 2) + "°", law.tir ? "ไม่เกิดรังสีหักเห" : (law.theta2 < state.theta ? "เบนเข้าหาเส้นแนวฉาก" : "เบนออกจากเส้นแนวฉาก"), law.tir ? "neg" : "")
+      + card("θc", law.critical == null ? "ไม่มี" : pretty(law.critical, 2) + "°", law.critical == null ? "n₁ ไม่ได้มากกว่า n₂" : "sin θc = n₂/n₁", "")
+      + card("อัตราเร็วในตัวกลางแรก", sciSpeed(state.n1), "v = c/n", "", true)
+      + card("λ₁", pretty(LAMBDA0 / state.n1, 1) + " nm", "จาก λ₀ = 550 nm", "")
+      + card("พลังงานสะท้อน", Math.round(R * 100) + "%", law.tir ? "สะท้อนกลับหมด" : "ประมาณแบบเฟรสเนล", "");
+    const formula = "<div class='eq'>n₁ sin θ₁ = n₂ sin θ₂</div>"
+      + "<div class='calc'>" + state.n1.toFixed(2) + " · sin " + pretty(state.theta, 1) + "° = " + state.n2.toFixed(2) + " · sin θ₂</div>"
+      + (law.tir
+        ? "<div class='calc'>sin θ₂ &gt; 1 เป็นไปไม่ได้ จึงสะท้อนกลับหมด</div>"
+        : "<div class='calc'>θ₂ = " + pretty(law.theta2, 2) + "°</div>")
+      + "<div class='eq'>n = c/v = λ₀/λ</div>"
+      + "<div class='calc'>v₁ = " + sciSpeed(state.n1) + " · λ₁ = " + pretty(LAMBDA0 / state.n1, 1) + " nm</div>"
+      + "<div class='sub'>θ₁ = θᵣ เสมอ มุมทั้งหมดวัดจากเส้นแนวฉาก</div>";
+    let mis;
+    if (!state.showNormal) mis = misItem("ตอนนี้เส้นแนวฉากจางหรือถูกปิด", "อย่าวัดมุมจากรอยต่อแนวตั้ง มุมตกกระทบและมุมหักเหเป็นมุมระหว่างรังสีกับเส้นแนวฉากสีฟ้า");
+    else if (law.tir) mis = misItem("สะท้อนกลับหมดไม่เกิดทุกครั้งที่แสงเจอรอยต่อ", "ต้องเป็นแสงจาก n มากไป n น้อย และ θ₁ ต้องมากกว่า θc เท่านั้น ถ้า θ₁ ยังเล็กกว่า θc จะยังมีรังสีหักเห");
+    else mis = misItem("อย่าวัดมุมจากผิวรอยต่อ", "θ₁ และ θ₂ บนจอคือมุมจากเส้นแนวนอนซึ่งเป็นเส้นแนวฉาก ไม่ใช่มุมจากเส้นตั้งของรอยต่อ แสงเบนเข้าหาเส้นแนวฉากเมื่อเข้าสู่ตัวกลางที่ n สูงกว่า");
+    return { cards, formula, mis, hud: law.tir ? "สะท้อนกลับหมด · θ₁ > θc" : "หักเห · θ₂ = " + pretty(law.theta2, 1) + "°", legend: legend.join(""), gcap: "แกนนอน sin θ₁ แกนตั้ง sin θ₂ ความชันเท่ากับ n₁/n₂" };
+  }
+
+  if (state.mode === "phenomena" && state.phenomKind === "depth") {
+    const sApp = state.s * state.n2 / state.n1;
+    addL("#ffd56a", "รังสีจริง"); addL("#7ad7ff", "รังสีในตัวกลางผู้มอง"); addL("#9ee6ff", "แนวเสมือน");
+    const shallower = sApp < state.s - 0.05;
+    const cards = card("ลึกจริง s", pretty(state.s, 2) + " cm", "ตำแหน่งวัตถุ", "")
+      + card("ลึกปรากฏ s′", pretty(sApp, 2) + " cm", shallower ? "ตื้นกว่าของจริง" : sApp > state.s + 0.05 ? "ลึกกว่าของจริง" : "ลึกเท่าของจริง", signClass(sApp - state.s))
+      + card("ตัวกลางวัตถุ n₁", state.n1.toFixed(2), mediumTitle(state.n1), "", true)
+      + card("ตัวกลางผู้มอง n₂", state.n2.toFixed(2), mediumTitle(state.n2), "");
+    const formula = "<div class='eq'>s′ / s = n₂ (ผู้มอง) / n₁ (วัตถุ)</div>"
+      + "<div class='calc'>s′ = " + pretty(state.s, 2) + " × " + state.n2.toFixed(2) + " / " + state.n1.toFixed(2) + " = " + pretty(sApp, 2) + " cm</div>"
+      + "<div class='sub'>สูตรนี้สำหรับการมองเกือบตั้งฉากกับผิว รังสีบนจอใช้กฎของสเนลล์จริง จุดไข่ปลาคือตำแหน่งตามสูตร</div>";
+    const mis = misItem("ลึกปรากฏไม่ใช่ตำแหน่งที่แสงไปตัดกันในอากาศ", "เป็นภาพเสมือน ได้จากการต่อแนวรังสีหักเหย้อนกลับลงไปในตัวกลางของวัตถุ เมื่อมองจากอากาศลงน้ำ ภาพจึงลอยสูงกว่าวัตถุจริง");
+    return { cards, formula, mis, hud: "ลึกจริง " + pretty(state.s, 1) + " cm · ลึกปรากฏ " + pretty(sApp, 1) + " cm", legend: legend.join(""), gcap: "เทียบความลึกจริงกับความลึกปรากฏ" };
+  }
+
+  if (state.mode === "phenomena" && state.phenomKind === "prism") {
+    addL("#ff5d73", "แดง หักเหน้อย"); addL("#b388ff", "ม่วง หักเหมาก");
+    const side = 180;
+    const verts = prismVerts(0, 0, side, state.apex);
+    const target = { x: verts[0].x + (verts[1].x - verts[0].x) * 0.46, y: verts[0].y + (verts[1].y - verts[0].y) * 0.46 };
+    const tilt = state.theta * Math.PI / 180;
+    const dir = { x: Math.cos(tilt), y: Math.sin(tilt) };
+    const start = { x: target.x - dir.x * 200, y: target.y - dir.y * 200 };
+    const g = tracePrism(verts, start, dir, state.n1, state.n2);
+    const cards = card("มุมยอด A", state.apex + "°", "ปริซึมหน้าตัดสามเหลี่ยมหน้าจั่ว", "")
+      + card("θ₁", g ? pretty(g.theta1 * 180 / Math.PI, 1) + "°" : "—", "มุมตกกระทบที่หน้าแรก วัดจากเส้นแนวฉาก", "")
+      + card("มุมเบี่ยงเบน δ", g && g.delta != null ? pretty(g.delta * 180 / Math.PI, 1) + "°" : g && g.tir ? "สะท้อนในปริซึม" : "—", "มุมระหว่างทิศเข้ากับทิศออกของแสงเขียว", "", true);
+    const formula = "<div class='eq'>n₁ sin θ₁ = n₂ sin θ₂ ที่ทั้งสองหน้า</div>"
+      + "<div class='sub'>ม่วงมี n สูงกว่าแดงเล็กน้อย จึงเบนมากกว่า แสงขาวจึงแยกเป็นสเปกตรัม</div>"
+      + "<div class='calc'>δ = มุมระหว่างรังสีเข้ากับรังสีออก</div>"
+      + (g && g.tir ? "<div class='calc'>รังสีเขียวสะท้อนกลับหมดภายในปริซึมที่มุมนี้</div>" : "");
+    const mis = misItem("สีไม่ได้เกิดเพราะปริซึมใส่สีให้แสง", "แสงขาวมีหลายความยาวคลื่นอยู่แล้ว แต่ละสีมีดรรชนีหักเหต่างกันเล็กน้อย ม่วงช้าและเบนมากที่สุด แดงเบนน้อยที่สุด");
+    return { cards, formula, mis, hud: "ปริซึม · การกระจายของแสงขาว", legend: legend.join(""), gcap: "มุมเบี่ยงเบนโดยประมาณของแต่ละสีที่มุมยอดและทิศรังสีปัจจุบัน", prismPack: { verts, start, dir } };
+  }
+
+  if (state.mode === "phenomena" && state.phenomKind === "rainbow") {
+    const ang = rainbowAngles(state.n2);
+    addL("#ff5d73", "แดง ~42°"); addL("#b388ff", "ม่วง ~40°");
+    const cards = card("มุมรุ้งสีแดง", pretty(ang.red, 1) + "°", "มุมจากทิศตรงข้ามดวงอาทิตย์", "")
+      + card("มุมรุ้งสีม่วง", pretty(ang.violet, 1) + "°", "ม่วงอยู่วงในของรุ้งปฐมภูมิ", "")
+      + card("ทางเดินแสง", "หักเห → สะท้อน 1 ครั้ง → หักเห", "ในหยดน้ำทรงกลม", "", true);
+    const formula = "<div class='eq'>ในหยดน้ำ: หักเหเข้า สะท้อนที่ผิวด้านในหนึ่งครั้ง แล้วหักเหออก</div>"
+      + "<div class='sub'>แสงรวมกันหนาแน่นรอบมุมที่เบี่ยงเบนน้อยสุด จึงเห็นแถบสว่าง</div>"
+      + "<div class='calc'>สำหรับน้ำ มุมนี้ใกล้ 42° (แดง) และ 40° (ม่วง)</div>"
+      + "<div class='sub'>ผู้สังเกตต้องหันหลังให้ดวงอาทิตย์</div>";
+    const mis = misItem("รุ้งไม่ใช่ภาพของวัตถุอยู่บนท้องฟ้า", "เป็นแสงอาทิตย์ที่หักเหและสะท้อนในหยดน้ำจำนวนมาก แล้ววิ่งเข้าตาในมุมเดิม ๆ สีแดงอยู่วงนอกเพราะเบนน้อยกว่าม่วง");
+    return { cards, formula, mis, hud: "รุ้งปฐมภูมิ · แดงวงนอก ม่วงวงใน", legend: legend.join(""), gcap: "มุมที่รังสีวิ่งกลับเข้าหาผู้สังเกต เทียบกับระยะกระแทกของรังสี" };
+  }
+
+  if (state.mode === "phenomena") {
+    addL("#ffd56a", "รังสีจริง"); addL("#9ee6ff", "แนวที่ตาคิดว่าแสงมา");
+    const cards = card("ชนิด", "มิราจต่ำ", "ภาพท้องฟ้าหรือวัตถุลอยคล้ายน้ำบนถนน", "", true)
+      + card("สาเหตุ", "n เพิ่มตามความสูง", "อากาศร้อนใกล้พื้นมีความหนาแน่นและ n ต่ำกว่า", "", true);
+    const formula = "<div class='eq'>ในตัวกลางที่ n เปลี่ยนตามตำแหน่ง รังสีโค้งเข้าหาบริเวณที่ n สูงกว่า</div>"
+      + "<div class='sub'>อากาศร้อนใกล้พื้นมี n ต่ำ รังสีจากวัตถุหรือท้องฟ้าจึงโค้งขึ้น</div>"
+      + "<div class='sub'>ตาต่อแนวรังสีเป็นเส้นตรงย้อนลงพื้น เห็นภาพเสมือนคล้ายแอ่งน้ำ</div>"
+      + "<div class='calc'>บนจอขยายความต่างของ n เกินอากาศจริง เพื่อให้เห็นการโค้งในระยะสั้น</div>";
+    const mis = misItem("มิราจไม่ใช่เงาสะท้อนจากน้ำจริง", "เป็นภาพเสมือนจากการหักเหในอากาศที่ดรรชนีไม่สม่ำเสมอ ถนนแห้งก็เห็นได้เมื่อผิวถนนร้อนจัด");
+    return { cards, formula, mis, hud: "มิราจ · อากาศร้อนใกล้พื้น", legend: legend.join(""), gcap: "ดรรชนีหักเหที่ใช้ออกแบบบนจอ เทียบความสูงจากพื้น" };
+  }
+
+  if (state.instKind === "microscope") {
+    const fo = state.fo, fe = state.fe, s = Math.max(0.05, state.s), D = 25;
+    const im = imageDist(s, fo);
+    addL("#ffb088", "วัตถุ"); addL("#8dffc6", "ภาพกลางจริง"); addL("#ffd56a", "รังสี");
+    if (!im.ok || im.infinite || !(im.sPrime > 0)) {
+      return {
+        cards: card("สภาพ", "ยังไม่เกิดภาพจริง", "ต้องให้ s > fₒ", "", true),
+        formula: "<div class='eq'>1/fₒ = 1/s + 1/s′</div><div class='sub'>เลนส์ใกล้วัตถุต้องให้ภาพจริงจึงจะส่งให้เลนส์ใกล้ตาได้</div>",
+        mis: misItem("วัตถุในกล้องจุลทรรศน์ไม่ได้อยู่ในระยะโฟกัสพอดี", "ต้องอยู่เลยจุดโฟกัสออกไปเล็กน้อย ถ้าใกล้อยู่ในระยะโฟกัสจะได้ภาพเสมือนจากเลนส์ใกล้วัตถุ ซึ่งไม่ใช่ทางเดินของกล้องจุลทรรศน์แบบประกอบ"),
+        hud: "ปรับ s ให้มากกว่า fₒ", legend: legend.join(""), gcap: "กำลังขยายจะปรากฏเมื่อเกิดภาพจริงจากเลนส์ใกล้วัตถุ"
+      };
+    }
+    const mObj = -im.sPrime / s, Me = D / fe, mTot = mObj * Me;
+    const cards = card("mₒ", fmt(mObj, 2), "กำลังขยายเชิงเส้นของเลนส์ใกล้วัตถุ", signClass(mObj))
+      + card("Mₑ", fmt(Me, 2), "D/fₑ เมื่อตามองผ่อนคลาย D = 25 cm", "pos")
+      + card("กำลังขยายรวม", fmt(mTot, 2), "m = mₒ Mₑ เครื่องหมายลบ = หัวกลับ", signClass(mTot), true)
+      + card("s′ₒ", fmt(im.sPrime) + " cm", "ภาพกลางจริง", "pos")
+      + card("ระยะระหว่างเลนส์", pretty(im.sPrime + fe, 2) + " cm", "s′ₒ + fₑ", "");
+    const formula = "<div class='eq'>1/fₒ = 1/s + 1/s′ₒ</div>"
+      + "<div class='calc'>s = " + fmt(s) + " cm · fₒ = " + fmt(fo) + " cm</div>"
+      + "<div class='calc'>s′ₒ = " + fmt(im.sPrime) + " cm</div>"
+      + "<div class='eq'>mₒ = −s′ₒ/s = " + fmt(mObj) + "</div>"
+      + "<div class='eq'>Mₑ = D/fₑ = 25/" + pretty(fe, 2) + " = " + fmt(Me) + "</div>"
+      + "<div class='calc'>วางภาพกลางที่จุดโฟกัสของเลนส์ใกล้ตา ภาพสุดท้ายจึงอยู่ที่ระยะอนันต์</div>"
+      + "<div class='calc'>m = mₒ Mₑ = " + fmt(mTot) + "</div>";
+    const mis = misItem("ภาพสุดท้ายของกล้องจุลทรรศน์เป็นภาพเสมือนหัวกลับ", "เลนส์ใกล้วัตถุให้ภาพจริงหัวกลับก่อน เลนส์ใกล้ตาทำหน้าที่ขยายเหมือนแว่นขยาย แต่ไม่ได้พลิกหัวกลับนั้นให้ตั้งขึ้น");
+    return { cards, formula, mis, hud: "กล้องจุลทรรศน์ · m = " + fmt(mTot, 1), legend: legend.join(""), gcap: "ขนาดกำลังขยายของเลนส์ใกล้วัตถุ เลนส์ใกล้ตา และผลรวม" };
+  }
+
+  const fo = state.fo, fe = state.fe, M = -fo / fe;
+  const beta = Math.atan(fo * Math.tan(state.alpha * Math.PI / 180) / fe) * 180 / Math.PI;
+  addL("#ffb088", "ทิศวัตถุ"); addL("#8dffc6", "ภาพกลาง"); addL("#ffd56a", "α"); addL("#7ad7ff", "β");
+  const cards = card("M", fmt(M, 2), "−fₒ/fₑ ตามมุมเล็กในแบบเรียน", signClass(M))
+    + card("β/α บนจอ", pretty(beta / state.alpha, 2), "มุมบนจอไม่เล็ก จึงไม่เท่า |fₒ/fₑ| พอดี", "")
+    + card("ความยาวลำกล้อง", pretty(fo + fe, 1) + " cm", "fₒ + fₑ เมื่อภาพสุดท้ายที่ ∞", "", true)
+    + card("α", pretty(state.alpha, 1) + "°", "มุมวัตถุ", "")
+    + card("β", pretty(beta, 1) + "°", "มุมภาพที่ตาเห็น", "");
+  const formula = "<div class='eq'>M = −fₒ / fₑ = −(" + pretty(fo, 1) + ")/(" + pretty(fe, 1) + ") = " + fmt(M) + "</div>"
+    + "<div class='sub'>เครื่องหมายลบหมายถึงภาพหัวกลับ เป็นกล้องโทรทรรศน์แบบเคปเลอร์</div>"
+    + "<div class='calc'>ปรับปกติ: เลนส์ห่างกัน fₒ + fₑ = " + pretty(fo + fe, 1) + " cm ภาพสุดท้ายที่ระยะอนันต์</div>"
+    + "<div class='sub'>วัตถุอยู่ไกลมาก รังสีเข้าเลนส์ใกล้วัตถุเกือบขนาน ภาพกลางจริงอยู่ที่ระนาบโฟกัส</div>";
+  const mis = misItem("กล้องโทรทรรศน์ไม่ได้ขยายขนาดเป็นเซนติเมตรแบบเลนส์อันเดียว", "มันขยายมุมที่ตาเห็น วัตถุไกลยังดูเล็กเป็นภาพ แต่กว้างขึ้นเป็นมุม |fₒ/fₑ| เท่า และหัวกลับ");
+  return { cards, formula, mis, hud: "กล้องโทรทรรศน์ · M = " + fmt(M, 1), legend: legend.join(""), gcap: "เทียบ |M| ตามแบบเรียนกับอัตราส่วนมุมบนจอ" };
+}
+
+function drawGraph(info) {
+  const w = gcv.clientWidth || 420, h = gcv.clientHeight || 220;
+  gtx.clearRect(0, 0, w, h);
+  gtx.fillStyle = "#0c1424"; gtx.fillRect(0, 0, w, h);
+  if (state.mode === "mirror" || state.mode === "lens") drawHyperbola(w, h);
+  else if (state.mode === "snell") drawSnellGraph(w, h);
+  else if (state.mode === "phenomena" && state.phenomKind === "depth") drawDepthGraph(w, h);
+  else if (state.mode === "phenomena" && state.phenomKind === "prism") drawPrismGraph(w, h, info.prismPack);
+  else if (state.mode === "phenomena" && state.phenomKind === "rainbow") drawRainbowGraph(w, h);
+  else if (state.mode === "phenomena") drawMirageGraph(w, h);
+  else if (state.instKind === "microscope") drawMagGraph(w, h);
+  else drawTeleGraph(w, h);
+}
+function axes(w, h, x0, x1, y0, y1, xl, yl) {
+  const pad = { l: 36, r: 8, t: 12, b: 22 };
+  const X = x => pad.l + (x - x0) / (x1 - x0) * (w - pad.l - pad.r);
+  const Y = y => pad.t + (y1 - y) / (y1 - y0) * (h - pad.t - pad.b);
+  gtx.strokeStyle = "rgba(255,255,255,.35)"; gtx.lineWidth = 1;
+  gtx.beginPath(); gtx.moveTo(pad.l, pad.t); gtx.lineTo(pad.l, h - pad.b); gtx.lineTo(w - pad.r, h - pad.b); gtx.stroke();
+  gtx.fillStyle = "#93a1bd"; gtx.font = '11px "Leelawadee UI", Tahoma, sans-serif';
+  gtx.textAlign = "center"; gtx.fillText(xl, (pad.l + w) / 2, h - 4);
+  gtx.save(); gtx.translate(12, (pad.t + h) / 2); gtx.rotate(-Math.PI / 2); gtx.fillText(yl, 0, 0); gtx.restore();
+  return { X, Y, pad };
+}
+function drawHyperbola(w, h) {
+  const o = opticNow();
+  const { X, Y } = axes(w, h, 0, 100, -80, 80, "s (cm)", "s′ (cm)");
+  gtx.strokeStyle = "rgba(255,255,255,.15)"; gtx.beginPath(); gtx.moveTo(X(0), Y(0)); gtx.lineTo(X(100), Y(0)); gtx.stroke();
+  if (!o.plane && isFinite(o.f)) {
+    if (o.f > 0 && o.f < 100) {
+      gtx.setLineDash([3, 3]); gtx.strokeStyle = "rgba(255,138,160,.8)";
+      gtx.beginPath(); gtx.moveTo(X(o.f), Y(-80)); gtx.lineTo(X(o.f), Y(80)); gtx.stroke(); gtx.setLineDash([]);
+    }
+    gtx.strokeStyle = "#ffc857"; gtx.beginPath(); let pen = false;
+    for (let s = 0.5; s <= 100; s += 0.6) {
+      if (Math.abs(s - o.f) < 0.4) { pen = false; continue; }
+      const sp = (s * o.f) / (s - o.f);
+      if (sp < -80 || sp > 80) { pen = false; continue; }
+      if (!pen) { gtx.moveTo(X(s), Y(sp)); pen = true; } else gtx.lineTo(X(s), Y(sp));
+    }
+    gtx.stroke();
+  } else {
+    gtx.strokeStyle = "#ffc857"; gtx.beginPath(); gtx.moveTo(X(0), Y(0)); gtx.lineTo(X(80), Y(-80)); gtx.stroke();
+  }
+  if (o.ok && !o.infinite && isFinite(o.sPrime)) {
+    const sp = o.sPrime, xs = X(clamp(o.s, 0, 100));
+    const off = sp < -80 || sp > 80;
+    const ys = Y(off ? (sp > 0 ? 80 : -80) : sp);
+    gtx.fillStyle = "#7ad7ff"; gtx.beginPath(); gtx.arc(xs, ys, 4.5, 0, 7); gtx.fill();
+    if (off) {
+      gtx.font = '11px "Leelawadee UI", Tahoma, sans-serif';
+      gtx.fillStyle = "#9ee6ff"; gtx.textAlign = "left"; gtx.textBaseline = "middle";
+      gtx.fillText("s′ = " + fmt(sp), xs + 8, ys);
+    }
+  }
+}
+function drawSnellGraph(w, h) {
+  const { X, Y } = axes(w, h, 0, 1, 0, 1, "sin θ₁", "sin θ₂");
+  const slope = state.n1 / state.n2;
+  gtx.strokeStyle = "#7ad7ff"; gtx.beginPath();
+  const xMax = Math.min(1, 1 / slope);
+  gtx.moveTo(X(0), Y(0)); gtx.lineTo(X(xMax), Y(Math.min(1, slope * xMax))); gtx.stroke();
+  if (state.n1 > state.n2) {
+    const xc = state.n2 / state.n1;
+    gtx.setLineDash([3, 3]); gtx.strokeStyle = "#ff8aa0";
+    gtx.beginPath(); gtx.moveTo(X(xc), Y(0)); gtx.lineTo(X(xc), Y(1)); gtx.stroke(); gtx.setLineDash([]);
+  }
+  const s1 = Math.sin(state.theta * Math.PI / 180);
+  const law = snell(state.n1, state.theta, state.n2);
+  gtx.fillStyle = law.tir ? "#ff8aa0" : "#ffc857";
+  gtx.beginPath(); gtx.arc(X(s1), Y(law.tir ? 1 : Math.sin(law.theta2 * Math.PI / 180)), 4.5, 0, 7); gtx.fill();
+}
+function drawDepthGraph(w, h) {
+  const s = Math.max(state.s, 0.1), sp = s * state.n2 / state.n1, max = Math.max(s, sp, 1) * 1.25;
+  gtx.fillStyle = "#93a1bd"; gtx.font = '12px "Leelawadee UI", Tahoma';
+  const bars = [["ลึกจริง", s, "#ffc857"], ["ลึกปรากฏ", sp, "#7ad7ff"]];
+  bars.forEach((b, i) => {
+    const y = 36 + i * 52;
+    gtx.fillStyle = "#93a1bd"; gtx.textAlign = "left"; gtx.fillText(b[0], 12, y);
+    gtx.fillStyle = b[2]; gtx.fillRect(90, y - 14, (w - 110) * b[1] / max, 22);
+    gtx.fillStyle = "#e8eefb"; gtx.fillText(pretty(b[1], 2) + " cm", 96, y + 2);
+  });
+}
+function drawPrismGraph(w, h, pack) {
+  if (!pack) return;
+  const vals = SPECTRUM.map(col => {
+    const t = tracePrism(pack.verts, pack.start, pack.dir, state.n1, state.n2 + col.dn);
+    return { col, d: t && t.delta != null ? t.delta * 180 / Math.PI : null };
+  });
+  const max = Math.max(20, ...vals.map(v => v.d || 0));
+  vals.forEach((v, i) => {
+    const x = 16 + i * ((w - 24) / SPECTRUM.length);
+    const bh = v.d ? (h - 36) * v.d / max : 0;
+    gtx.fillStyle = v.col.hex; gtx.fillRect(x, h - 18 - bh, 18, bh);
+  });
+}
+function drawRainbowGraph(w, h) {
+  const { X, Y } = axes(w, h, 0.2, 1, 20, 70, "b/R", "มุม (องศา)");
+  gtx.setLineDash([3, 3]); gtx.strokeStyle = "rgba(255,93,115,.7)";
+  gtx.beginPath(); gtx.moveTo(X(0.2), Y(42)); gtx.lineTo(X(1), Y(42)); gtx.stroke();
+  gtx.strokeStyle = "rgba(179,136,255,.7)";
+  gtx.beginPath(); gtx.moveTo(X(0.2), Y(40)); gtx.lineTo(X(1), Y(40)); gtx.stroke();
+  gtx.setLineDash([]);
+  function curve(dn, color) {
+    gtx.strokeStyle = color; gtx.beginPath(); let pen = false;
+    for (let i = 20; i <= 98; i += 3) {
+      const br = i / 100;
+      const t = traceDrop(-br * 90, state.n2 + dn, 90, 0, 0);
+      if (!t || t.angle == null || t.angle < 15 || t.angle > 80) { pen = false; continue; }
+      const x = X(br), y = Y(clamp(t.angle, 20, 70));
+      if (!pen) { gtx.moveTo(x, y); pen = true; } else gtx.lineTo(x, y);
+    }
+    gtx.stroke();
+  }
+  curve(-0.002, "#ff5d73"); curve(0.01, "#b388ff");
+}
+function drawMirageGraph(w, h) {
+  const { X, Y } = axes(w, h, 0, 1.7, 0, 220, "n", "ความสูง (หน่วยจอ)");
+  gtx.strokeStyle = "#ffc857"; gtx.beginPath();
+  for (let hh = 0; hh <= 220; hh += 4) {
+    const n = nHeight(hh);
+    const x = X(n), y = Y(hh);
+    if (hh === 0) gtx.moveTo(x, y); else gtx.lineTo(x, y);
+  }
+  gtx.stroke();
+}
+function drawMagGraph(w, h) {
+  const im = imageDist(Math.max(0.05, state.s), state.fo);
+  if (!im.ok || !(im.sPrime > 0)) return;
+  const mObj = Math.abs(-im.sPrime / state.s), Me = 25 / state.fe, mt = mObj * Me;
+  const max = Math.max(mt, 1);
+  [["|mₒ|", mObj, "#7ad7ff"], ["|Mₑ|", Me, "#7dffb3"], ["|m|", mt, "#ffc857"]].forEach((b, i) => {
+    const y = 28 + i * 42;
+    gtx.fillStyle = "#93a1bd"; gtx.font = '12px "Leelawadee UI", Tahoma'; gtx.textAlign = "left"; gtx.fillText(b[0], 8, y);
+    gtx.fillStyle = b[2]; gtx.fillRect(48, y - 12, (w - 70) * b[1] / max, 16);
+    gtx.fillStyle = "#e8eefb"; gtx.fillText(pretty(b[1], 2), 52, y);
+  });
+}
+function drawTeleGraph(w, h) {
+  const M = Math.abs(state.fo / state.fe);
+  const beta = Math.atan(state.fo * Math.tan(state.alpha * Math.PI / 180) / state.fe) * 180 / Math.PI;
+  const ratio = beta / state.alpha;
+  const max = Math.max(M, ratio, 1);
+  [["|fₒ/fₑ|", M, "#ffc857"], ["β/α", ratio, "#7ad7ff"]].forEach((b, i) => {
+    const y = 48 + i * 52;
+    gtx.fillStyle = "#93a1bd"; gtx.font = '12px "Leelawadee UI", Tahoma'; gtx.textAlign = "left"; gtx.fillText(b[0], 8, y);
+    gtx.fillStyle = b[2]; gtx.fillRect(70, y - 14, (w - 90) * b[1] / max, 20);
+    gtx.fillStyle = "#e8eefb"; gtx.fillText(pretty(b[1], 2), 76, y);
+  });
+}
+
+let presetMode = "";
+function ensurePresets() {
+  if (presetMode === state.mode) return;
+  presetMode = state.mode;
+  const box = $("presets");
+  box.innerHTML = "";
+  for (const [name, fn] of PRESETS[state.mode]) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = name;
+    b.addEventListener("click", () => { fn(); changed(); });
+    box.appendChild(b);
+  }
+}
+function paintRange(el) {
+  const min = +el.min, max = +el.max, val = +el.value;
+  const p = (val - min) / (max - min) * 100;
+  el.style.background = "linear-gradient(90deg,#ffc857 " + p + "%,#243049 " + p + "%)";
+}
+function syncUI() {
+  ensurePresets();
+  const vis = (id, on) => { const e = $(id); if (e) e.hidden = !on; };
+  const m = state.mode;
+  vis("g-mirror", m === "mirror"); vis("g-lens", m === "lens"); vis("g-snell", m === "snell");
+  vis("g-phen", m === "phenomena"); vis("g-inst", m === "instrument");
+  const optic = m === "mirror" || m === "lens";
+  vis("wrap-f", (m === "mirror" && state.mirrorKind !== "plane") || m === "lens");
+  vis("wrap-s", optic || (m === "phenomena" && state.phenomKind === "depth") || (m === "instrument" && state.instKind === "microscope"));
+  vis("wrap-y", optic || (m === "instrument" && state.instKind === "microscope"));
+  vis("wrap-flip", optic || (m === "instrument" && state.instKind === "microscope"));
+  vis("wrap-ap", optic);
+  vis("wrap-n1", m === "snell" || (m === "phenomena" && (state.phenomKind === "depth" || state.phenomKind === "prism")));
+  vis("wrap-n2", m === "snell" || (m === "phenomena" && state.phenomKind !== "mirage"));
+  vis("wrap-th", m === "snell" || (m === "phenomena" && state.phenomKind === "prism"));
+  vis("wrap-apex", m === "phenomena" && state.phenomKind === "prism");
+  vis("wrap-grad", m === "phenomena" && state.phenomKind === "mirage");
+  vis("wrap-fo", m === "instrument"); vis("wrap-fe", m === "instrument");
+  vis("wrap-al", m === "instrument" && state.instKind === "telescope");
+  $("lab-s").textContent = m === "phenomena" ? "ลึกจริง s" : m === "instrument" ? "ระยะวัตถุจากเลนส์ใกล้วัตถุ s" : "ระยะวัตถุ s";
+  $("lab-n1").textContent = state.snellKind === "fiber" && m === "snell" ? "n₁ แกนใย" : state.phenomKind === "depth" && m === "phenomena" ? "n₁ ตัวกลางของวัตถุ" : "n₁ ตัวกลางต้นทาง";
+  $("lab-n2").textContent = state.snellKind === "fiber" && m === "snell" ? "n₂ เปลือกใย" : state.phenomKind === "depth" && m === "phenomena" ? "n₂ ตัวกลางของผู้มอง" : state.phenomKind === "rainbow" && m === "phenomena" ? "n ของหยดน้ำ" : state.phenomKind === "prism" && m === "phenomena" ? "n ของแก้ว" : "n₂ ตัวกลางปลายทาง";
+  $("lab-th").textContent = m === "snell" && state.snellKind === "fiber" ? "มุมตกกระทบที่ปลายใย θ (จากแกน)" : m === "phenomena" ? "มุมเอียงของรังสีจากแนวนอน" : "มุมตกกระทบ θ₁ (จากเส้นแนวฉาก)";
+  const th = $("theta");
+  if (m === "phenomena" && state.phenomKind === "prism") { th.min = "-30"; th.max = "40"; }
+  else if (m === "snell" && state.snellKind === "fiber") { th.min = "0"; th.max = "75"; }
+  else { th.min = "0"; th.max = "90"; if (state.theta < 0) state.theta = 35; }
+  state.theta = clamp(state.theta, +th.min, +th.max);
+  const setR = (id, val) => { const e = $(id); if (Math.abs(+e.value - val) > 1e-4) e.value = val; paintRange(e); };
+  setR("n1", state.n1); setR("n2", state.n2); setR("f", state.f); setR("s", state.s); setR("y", state.y);
+  setR("theta", state.theta); setR("apex", state.apex); setR("aperture", state.aperture);
+  setR("fo", state.fo); setR("fe", state.fe); setR("alpha", state.alpha); setR("grad", state.grad);
+  $("val-n1").textContent = state.n1.toFixed(2); $("val-n2").textContent = state.n2.toFixed(2);
+  $("val-f").textContent = fmt(state.f, 1) + " cm"; $("val-s").textContent = pretty(state.s, 1) + " cm";
+  $("val-y").textContent = (state.ySign < 0 ? "−" : "") + pretty(state.y, 1) + " cm";
+  $("val-th").textContent = pretty(state.theta, 1) + "°"; $("val-apex").textContent = state.apex + "°";
+  $("val-ap").textContent = state.aperture + "%"; $("val-fo").textContent = pretty(state.fo, 1) + " cm";
+  $("val-fe").textContent = pretty(state.fe, 1) + " cm"; $("val-al").textContent = pretty(state.alpha, 1) + "°";
+  $("val-grad").textContent = state.grad.toFixed(2);
+  $("flip").classList.toggle("on", state.ySign < 0);
+  $("flip").textContent = state.ySign < 0 ? "วัตถุหัวลง" : "พลิกหัววัตถุ";
+  for (const b of document.querySelectorAll(".seg button")) b.classList.toggle("on", state[b.dataset.set] === b.dataset.k);
+  for (const [id, key, onClass] of [["tg-rays", "showRays"], ["tg-normal", "showNormal"], ["tg-pro", "showProtractor"], ["tg-ruler", "showRuler"], ["drag", "dragOn"]]) {
+    const b = $(id); b.classList.toggle("on", state[key]); b.setAttribute("aria-pressed", state[key] ? "true" : "false");
+  }
+  $("play").textContent = state.playing ? "หยุดแอนิเมชัน" : "เล่นแอนิเมชัน";
+  $("mode").value = state.mode;
+  renderSide.key = "";
+  dirty = true;
+}
+function changed() { syncUI(); }
+
+function bindRanges() {
+  for (const id of ["n1", "n2", "f", "s", "y", "theta", "apex", "aperture", "fo", "fe", "alpha", "grad"]) {
+    $(id).addEventListener("input", () => {
+      state[id === "theta" ? "theta" : id] = parseFloat($(id).value);
+      if (id === "s" || id === "f" || id === "y") state.viewHold = null;
+      if (id === "f") {
+        if (Math.abs(state.f) < 1) state.f = state.f < 0 ? -1 : 1;
+        if (state.mode === "lens") state.lensKind = state.f >= 0 ? "convex" : "concave";
+        if (state.mode === "mirror" && state.mirrorKind !== "plane") state.mirrorKind = state.f >= 0 ? "concave" : "convex";
+      }
+      changed();
+    });
+  }
+}
+function bindSegs() {
+  document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.set, v = b.dataset.k;
+    state[k] = v;
+    if (k === "mirrorKind") {
+      if (v === "concave") state.f = Math.abs(state.f || 20);
+      if (v === "convex") state.f = -Math.abs(state.f || 18);
+      state.opticPx = null; state.viewHold = null;
+    }
+    if (k === "lensKind") {
+      state.f = v === "convex" ? Math.abs(state.f || 20) : -Math.abs(state.f || 18);
+      state.opticPx = null; state.viewHold = null;
+    }
+    if (k === "snellKind" && v === "fiber") { state.n1 = 1.5; state.n2 = 1.4; state.theta = 22; state.raySign = -1; }
+    if (k === "snellKind" && v === "interface") { state.n1 = 1; state.n2 = 1.5; state.theta = 35; state.raySign = -1; }
+    if (k === "phenomKind") {
+      if (v === "depth") setPhen("depth", 1.33, 1, 16);
+      else if (v === "prism") setPhen("prism", 1, 1.52, -16);
+      else if (v === "rainbow") setPhen("rainbow", 1, 1.333, 0);
+      else setPhen("mirage", 1, 1, 0);
+    }
+    if (k === "instKind") setInst(v, v === "microscope" ? 2 : 40, v === "microscope" ? 5 : 8, v === "microscope" ? 2.5 : 50, v === "microscope" ? 6 : 6);
+    changed();
+  }));
+}
+
+function pointerPos(e) {
+  const r = cv.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+function hitTest(p) {
+  let best = null, bestD = 1e9;
+  for (const h of hotspots) {
+    const d = Math.hypot(p.x - h.x, p.y - h.y);
+    if (d < h.r && d < bestD) { best = h; bestD = d; }
+  }
+  return best;
+}
+let activeSheet = null;
+const sheetEls = { controls: null, graph: null, results: null };
+const sheetBtns = { controls: null, graph: null, results: null };
+function closeSheets() {
+  activeSheet = null;
+  for (const k of Object.keys(sheetEls)) {
+    if (!sheetEls[k]) continue;
+    sheetEls[k].classList.remove("open");
+    sheetBtns[k].classList.remove("on");
+    sheetBtns[k].setAttribute("aria-expanded", "false");
+  }
+}
+function toggleSheet(name) {
+  const open = activeSheet !== name;
+  closeSheets();
+  if (!open) return;
+  activeSheet = name;
+  sheetEls[name].classList.add("open");
+  sheetBtns[name].classList.add("on");
+  sheetBtns[name].setAttribute("aria-expanded", "true");
+  if (name === "graph") requestAnimationFrame(() => { resize(); });
+}
+cv.addEventListener("pointerdown", e => {
+  if (activeSheet) { closeSheets(); return; }
+  if (!state.dragOn) return;
+  const p = pointerPos(e);
+  const h = hitTest(p);
+  if (!h) return;
+  cv.setPointerCapture(e.pointerId);
+  drag = { type: h.type, freeze: true, sc: view.sc, ox0: view.ox, s0: state.s, yCm0: state.y * state.ySign, x0: p.x, y0: p.y, cm0: pxToCm(p) };
+  view.sc = drag.sc;
+});
+cv.addEventListener("pointermove", e => {
+  const p = pointerPos(e);
+  if (!drag) { cv.style.cursor = state.dragOn && hitTest(p) ? "grab" : "default"; return; }
+  cv.style.cursor = "grabbing";
+  if (drag.type === "object" && (state.mode === "mirror" || state.mode === "lens")) {
+    const cm = pxToCm(p);
+    state.s = clamp(drag.s0 - (cm.x - drag.cm0.x), 0, 100);
+    const tip = drag.yCm0 + (cm.y - drag.cm0.y);
+    if (Math.abs(tip) >= 0.6) { state.y = clamp(Math.abs(tip), 1, 10); state.ySign = tip >= 0 ? 1 : -1; }
+  } else if (drag.type === "optic") {
+    let ns = drag.s0 + (p.x - drag.x0) / drag.sc;
+    ns = clamp(ns, 0, 100);
+    view.ox = drag.ox0 + (ns - drag.s0) * drag.sc;
+    state.s = ns; state.opticPx = view.ox;
+  } else if (drag.type === "ray") {
+    if (state.mode === "snell" && state.snellKind === "interface") {
+      const P = { x: W * 0.48, y: H * 0.52 };
+      const ang = Math.atan2(p.y - P.y, p.x - P.x);
+      let diff = ang - Math.PI;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      state.theta = clamp(Math.abs(diff) * 180 / Math.PI, 0, 89.5);
+      state.raySign = diff > 0 ? -1 : 1;
+    } else if (state.mode === "snell") {
+      const mid = H * 0.56, x0 = 78;
+      const ang = Math.atan2(p.y - mid, x0 - p.x);
+      state.theta = clamp(Math.abs(ang) * 180 / Math.PI, 0, 75);
+      state.raySign = ang > 0 ? -1 : 1;
+    } else if (state.phenomKind === "prism") {
+      const side = Math.min(W, H) * 0.42;
+      const verts = prismVerts(W * 0.52, H * 0.56, side, state.apex);
+      const target = { x: verts[0].x + (verts[1].x - verts[0].x) * 0.46, y: verts[0].y + (verts[1].y - verts[0].y) * 0.46 };
+      const ang = Math.atan2(target.y - p.y, target.x - p.x);
+      state.theta = clamp(ang * 180 / Math.PI, -30, 40);
+    }
+  }
+  changed();
+});
+function endDrag() {
+  if (!drag) return;
+  if (drag.type === "object" || drag.type === "optic") state.viewHold = { sc: view.sc, ox: view.ox };
+  drag = null;
+  cv.style.cursor = "default";
+  dirty = true;
+}
+cv.addEventListener("pointerup", endDrag);
+cv.addEventListener("pointercancel", endDrag);
+
+function resetMode() {
+  state.opticPx = null; state.viewHold = null; state.aperture = 0; state.ySign = 1; state.raySign = -1;
+  state.showRays = true; state.showNormal = true; state.showRuler = true;
+  if (state.mode === "mirror") setOptic("mirror", "concave", 20, 50);
+  if (state.mode === "lens") setOptic("lens", "convex", 20, 50);
+  if (state.mode === "snell") setSnell("interface", 1, 1.5, 35);
+  if (state.mode === "phenomena") setPhen("depth", 1.33, 1, 16);
+  if (state.mode === "instrument") setInst("microscope", 2, 5, 2.5, 6);
+  state.y = state.mode === "instrument" ? 1 : 5;
+  changed();
+}
+
+function loop(now) {
+  try {
+    if (state.playing) lastT = now;
+    if (state.playing || dirty) { draw(state.playing ? now : lastT); dirty = false; }
+  } catch (err) {
+    state.playing = false;
+    const box = $("err");
+    box.hidden = false;
+    box.textContent = "จอจำลองขัดข้อง: " + err.message;
+  }
+  requestAnimationFrame(loop);
+}
+
+function applyQuery() {
+  const q = new URLSearchParams(location.search);
+  const mode = q.get("mode");
+  if (!mode) return;
+  state.mode = mode;
+  const sub = q.get("sub");
+  if (mode === "mirror" && sub) setOptic("mirror", sub, sub === "convex" ? -18 : 20, sub === "plane" ? 24 : sub === "near" ? 12 : 50);
+  if (mode === "lens") setOptic("lens", sub === "concave" ? "concave" : "convex", sub === "concave" ? -18 : 20, sub === "near" ? 12 : 50);
+  if (mode === "snell") sub === "fiber" ? setSnell("fiber", 1.5, 1.4, 22) : setSnell("interface", sub === "tir" ? 1.5 : 1, sub === "tir" ? 1 : 1.5, sub === "tir" ? 55 : 35);
+  if (mode === "phenomena") {
+    const kind = sub || "depth";
+    if (kind === "depth") setPhen("depth", 1.33, 1, 16);
+    else setPhen(kind, 1, 1.52, -16);
+  }
+  if (mode === "instrument") setInst(sub || "microscope", sub === "telescope" ? 40 : 2, sub === "telescope" ? 8 : 5, sub === "telescope" ? 50 : 2.5, 6);
+  if (q.get("mask")) state.aperture = clamp(+q.get("mask"), 0, 90);
+  const qs = q.get("s"), qf = q.get("f");
+  if (qs != null && qs !== "") state.s = clamp(+qs, 0, 100);
+  if (qf != null && qf !== "" && (state.mode === "mirror" || state.mode === "lens")) {
+    state.f = clamp(+qf, -50, 50);
+    if (Math.abs(state.f) < 1) state.f = state.f < 0 ? -1 : 1;
+    if (state.mode === "lens") state.lensKind = state.f >= 0 ? "convex" : "concave";
+    if (state.mode === "mirror" && state.mirrorKind !== "plane") state.mirrorKind = state.f >= 0 ? "concave" : "convex";
+  }
+  if (q.get("still")) state.playing = false;
+}
+function boot() {
+  applyQuery();
+  for (const box of document.querySelectorAll(".media")) {
+    for (const [name, n] of MEDIA) {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = name;
+      b.addEventListener("click", () => { state[box.dataset.for] = n; changed(); });
+      box.appendChild(b);
+    }
+  }
+  bindRanges(); bindSegs();
+  $("mode").addEventListener("change", () => {
+    state.mode = $("mode").value; state.opticPx = null; state.viewHold = null;
+    if (state.mode === "instrument") setInst(state.instKind, state.instKind === "telescope" ? 40 : 2, state.instKind === "telescope" ? 8 : 5, state.instKind === "telescope" ? 50 : 2.5, 6);
+    if (state.mode === "phenomena" && state.phenomKind === "depth") {
+      const airGlass = Math.abs(state.n1 - 1) < 0.02 && state.n2 >= 1.3;
+      if (airGlass || Math.abs(state.n1 - state.n2) < 0.02) { state.n1 = 1.33; state.n2 = 1; }
+      if (state.s < 2 || state.s > 40) state.s = 16;
+    }
+    changed();
+  });
+  $("flip").addEventListener("click", () => { state.ySign *= -1; changed(); });
+  $("play").addEventListener("click", () => { state.playing = !state.playing; changed(); });
+  $("drag").addEventListener("click", () => { state.dragOn = !state.dragOn; changed(); });
+  $("reset").addEventListener("click", resetMode);
+  for (const [id, key] of [["tg-rays", "showRays"], ["tg-normal", "showNormal"], ["tg-pro", "showProtractor"], ["tg-ruler", "showRuler"]]) {
+    $(id).addEventListener("click", () => { state[key] = !state[key]; changed(); });
+  }
+  sheetEls.controls = $("left"); sheetEls.graph = $("graph-sheet"); sheetEls.results = $("right");
+  sheetBtns.controls = $("open-controls"); sheetBtns.graph = $("open-graph"); sheetBtns.results = $("open-results");
+  for (const name of Object.keys(sheetBtns)) {
+    sheetBtns[name].addEventListener("click", () => toggleSheet(name));
+  }
+  for (const b of document.querySelectorAll(".sheet-x")) {
+    b.addEventListener("click", () => closeSheets());
+  }
+  document.addEventListener("pointerdown", e => {
+    if (!activeSheet) return;
+    if (e.target.closest(".sheet, .dock")) return;
+    closeSheets();
+  });
+  window.addEventListener("keydown", e => {
+    if (e.code === "Escape" && activeSheet) { closeSheets(); return; }
+    if (e.code === "Space" && e.target.tagName !== "BUTTON" && e.target.tagName !== "SELECT" && e.target.tagName !== "INPUT") {
+      e.preventDefault(); state.playing = !state.playing; changed();
+    }
+  });
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) state.playing = false;
+  selfCheck();
+  calibrateMirage();
+  new ResizeObserver(resize).observe(cv.parentElement);
+  resize(); syncUI();
+  draw(0);
+  dirty = false;
+  requestAnimationFrame(loop);
+}
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,1907 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>ไฟฟ้าและกฎของโอห์ม — สื่อจำลองเชิงโต้ตอบ</title>
+<style>
+  :root {
+    --bg: #07101c;
+    --panel: #0e1728;
+    --panel-2: #132033;
+    --line: rgba(168, 196, 255, 0.16);
+    --text: #e8eefc;
+    --muted: #b4c0da;
+    --cyan: #3ee0ff;
+    --cyan-2: #67f6ff;
+    --amber: #ffc14d;
+    --teal: #2ee6c7;
+    --violet: #c084fc;
+    --pink: #f0abfc;
+    --danger: #ffb4b4;
+    --ok: #9dffc6;
+    --shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    color: var(--text);
+    font-family: "Leelawadee UI", "Segoe UI", Tahoma, sans-serif;
+    background:
+      radial-gradient(1000px 420px at 12% -10%, rgba(62, 224, 255, 0.14), transparent 55%),
+      radial-gradient(800px 380px at 100% 0%, rgba(192, 132, 252, 0.12), transparent 50%),
+      var(--bg);
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(7, 16, 28, 0.82);
+    backdrop-filter: blur(10px);
+    z-index: 5;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    font-size: 22px;
+    background: linear-gradient(160deg, #12344a, #1a1040);
+    border: 1px solid rgba(103, 246, 255, 0.45);
+    box-shadow: 0 0 24px rgba(62, 224, 255, 0.18);
+  }
+  h1 { margin: 0; font-size: 22px; letter-spacing: 0.01em; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
+  .ideals {
+    color: var(--muted);
+    font-size: 12.5px;
+    text-align: right;
+    line-height: 1.45;
+    max-width: 420px;
+  }
+  main.stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 128px 12px;
+  }
+  .controls, .stage, .side {
+    min-width: 0;
+    min-height: 0;
+  }
+  .panel {
+    background: rgba(14, 23, 40, 0.92);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+  }
+  .controls, .side, .stage {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .controls {
+    padding: 14px;
+    overflow: auto;
+  }
+  h2 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .modes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+  .modes button, .flow button, .transport button {
+    font: inherit;
+    color: var(--text);
+    cursor: pointer;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: #121c30;
+  }
+  .modes button {
+    padding: 10px 8px;
+    line-height: 1.25;
+  }
+  .modes button small {
+    display: block;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 500;
+  }
+  .modes button[aria-checked="true"] {
+    background: linear-gradient(180deg, #155e75, #0f3f52);
+    border-color: rgba(103, 246, 255, 0.7);
+    box-shadow: 0 0 0 1px rgba(62, 224, 255, 0.25), 0 8px 20px rgba(14, 116, 144, 0.28);
+  }
+  .modes button[aria-checked="true"] small { color: #d8fbff; }
+  .hint {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+  .field { margin-top: 12px; }
+  .field-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 14px;
+  }
+  .val { display: flex; align-items: center; gap: 4px; color: var(--muted); }
+  input[type="number"] {
+    width: 78px;
+    font: inherit;
+    font-size: 16px;
+    color: var(--text);
+    text-align: right;
+    padding: 4px 6px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: #0b1424;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 99px;
+    outline: none;
+    background: #243044;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #f4fdff;
+    border: 3px solid var(--cyan);
+    box-shadow: 0 0 0 4px rgba(62, 224, 255, 0.15);
+    cursor: pointer;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #f4fdff;
+    border: 3px solid var(--cyan);
+    cursor: pointer;
+  }
+  .flow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .flow button { padding: 10px 8px; line-height: 1.35; font-size: 13.5px; }
+  .flow button[aria-checked="true"] {
+    background: #241833;
+    border-color: rgba(240, 171, 252, 0.7);
+  }
+  .flow button[data-flow="conventional"][aria-checked="true"] {
+    background: #102a36;
+    border-color: rgba(62, 224, 255, 0.75);
+  }
+  .note {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .transport { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .transport button { padding: 10px 6px; font-weight: 700; }
+  .transport button.primary {
+    background: linear-gradient(180deg, #3ee0ff, #22b8d6);
+    color: #04202a;
+    border-color: transparent;
+  }
+  .assume {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #101a2c;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+  .canvas-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    border-radius: 22px;
+    overflow: hidden;
+    background: #080d18;
+    border: 1px solid rgba(103, 246, 255, 0.22);
+    box-shadow:
+      0 0 0 1px rgba(62, 224, 255, 0.08),
+      0 0 90px rgba(62, 224, 255, 0.09),
+      var(--shadow);
+  }
+  #circuit { width: 100%; height: 100%; display: block; }
+  #graph { width: 100%; height: 260px; max-height: 260px; display: block; }
+  .dock {
+    display: grid;
+    grid-template-columns: minmax(320px, 1fr) minmax(260px, 1.35fr) auto;
+    gap: 10px;
+    align-items: stretch;
+  }
+  .dock .formula { max-height: 132px; overflow: auto; }
+  .dock .transport {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    margin-top: 0;
+  }
+  .dock .transport button { min-width: 118px; }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .stat {
+    padding: 10px 12px 12px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #162338, #10192a);
+    border: 1px solid var(--line);
+  }
+  .stat .k { display: block; color: var(--muted); font-size: 13px; }
+  .stat .row { display: flex; align-items: baseline; gap: 6px; margin-top: 2px; }
+  .stat b {
+    font-size: 28px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+  }
+  .stat .u { color: var(--muted); font-size: 14px; }
+  .stat .sub { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; }
+  .stat-v b { color: var(--amber); }
+  .stat-i b { color: var(--cyan-2); }
+  .stat-r b { color: var(--violet); }
+  .formula, .card {
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: rgba(14, 23, 40, 0.92);
+    border: 1px solid var(--line);
+  }
+  .formula h2, .card h2 { margin-bottom: 6px; }
+  .eq {
+    margin: 3px 0;
+    line-height: 1.55;
+    font-variant-numeric: tabular-nums;
+  }
+  .eq b { color: var(--cyan-2); font-weight: 700; }
+  .graph-card canvas {
+    width: 100%;
+    height: 260px;
+    border-radius: 12px;
+    background: #080d18;
+    border: 1px solid var(--line);
+  }
+  .fab-slot {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 60;
+  }
+  .fab-slot-left { left: 14px; }
+  .fab-slot-right { right: 14px; }
+  .fab {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    width: 112px;
+    padding: 12px 12px 11px;
+    border-radius: 16px;
+    border: 1px solid rgba(103, 246, 255, 0.45);
+    background: rgba(12, 24, 40, 0.92);
+    color: var(--text);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35), 0 0 24px rgba(62, 224, 255, 0.12);
+    backdrop-filter: blur(10px);
+    animation: fab-in 0.55s cubic-bezier(0.18, 1.45, 0.36, 1) both;
+  }
+  .fab small {
+    font-weight: 600;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+  .fab-graph {
+    border-color: rgba(255, 193, 77, 0.5);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35), 0 0 24px rgba(255, 193, 77, 0.12);
+    animation-delay: 0.08s;
+  }
+  .fab[aria-expanded="true"] {
+    background: linear-gradient(180deg, #155e75, #0e3d4e);
+    border-color: var(--cyan);
+    color: white;
+  }
+  .fab-graph[aria-expanded="true"] {
+    background: linear-gradient(180deg, #6a4a12, #3d2c0c);
+    border-color: var(--amber);
+  }
+  @keyframes fab-in {
+    from { opacity: 0; transform: scale(0.82) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    background: rgba(4, 8, 16, 0.28);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .backdrop.show { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: fixed;
+    top: 76px;
+    bottom: calc(var(--dock-h, 190px) + 22px);
+    z-index: 55;
+    display: flex;
+    flex-direction: column;
+    width: min(400px, calc(100vw - 280px));
+    border-radius: 20px;
+    border: 1px solid var(--line);
+    background: rgba(12, 20, 34, 0.96);
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.48);
+    backdrop-filter: blur(16px);
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+  }
+  .sheet-tune {
+    left: 132px;
+    transform: translateY(22px) scale(0.92);
+    transform-origin: left center;
+  }
+  .sheet-graph {
+    right: 132px;
+    width: min(520px, calc(100vw - 280px));
+    transform: translateY(22px) scale(0.92);
+    transform-origin: right center;
+  }
+  .sheet {
+    transition: transform 0.28s ease, opacity 0.18s ease, visibility 0.28s;
+  }
+  .sheet.open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+    transition: transform 0.48s cubic-bezier(0.16, 1.5, 0.32, 1), opacity 0.18s ease, visibility 0.48s;
+  }
+  .sheet-body .card + .card { margin-top: 10px; }
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .sheet-head h2 { margin: 0; }
+  .sheet-close {
+    font: inherit;
+    font-weight: 700;
+    color: var(--text);
+    background: #182438;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 6px 10px;
+    cursor: pointer;
+  }
+  .sheet-body { overflow: auto; padding: 12px 14px 16px; }
+  #graphNote, .foot {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+  }
+  th, td {
+    text-align: right;
+    padding: 7px 6px;
+    border-bottom: 1px solid var(--line);
+  }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
+  tr.total td { font-weight: 700; color: #f4f8ff; }
+  .swatch {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 99px;
+    margin-right: 6px;
+  }
+  .bar {
+    display: flex;
+    height: 28px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #1b2638;
+    margin-top: 8px;
+  }
+  .bar div {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    color: #071018;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .bar-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 6px 0 2px;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+  .bar-legend i {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 99px;
+    margin-right: 5px;
+  }
+  .block-title {
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .mis {
+    background: linear-gradient(180deg, rgba(68, 48, 18, 0.55), rgba(18, 16, 12, 0.4));
+    border-color: rgba(255, 193, 77, 0.35);
+  }
+  .mis h2 { color: #ffe1a8; }
+  .myth, .fact, .live { margin: 8px 0; line-height: 1.6; font-size: 14px; }
+  .myth span, .fact span, .live span { font-weight: 700; }
+  .myth span { color: var(--danger); }
+  .fact span { color: var(--ok); }
+  .live span { color: var(--amber); }
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .compare div {
+    padding: 8px;
+    border-radius: 10px;
+    background: rgba(8, 13, 24, 0.45);
+    border: 1px solid var(--line);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .compare .now { border-color: rgba(157, 255, 198, 0.45); }
+  .compare b { display: block; margin-bottom: 2px; }
+  #problems {
+    margin: 0;
+    padding: 12px 16px;
+    background: #4a1020;
+    color: #ffd7e0;
+    white-space: pre-wrap;
+  }
+  button:focus-visible, input:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 2px;
+  }
+  body { height: 100vh; overflow: hidden; }
+  @media (max-width: 980px) {
+    .ideals { display: none; }
+    main.stage { padding-left: 16px; padding-right: 16px; }
+    .fab-slot { top: auto; bottom: calc(var(--dock-h, 180px) + 12px); transform: none; }
+    .fab-slot-left { left: 12px; }
+    .fab-slot-right { right: 12px; }
+    .sheet-tune, .sheet-graph {
+      left: 12px;
+      right: 12px;
+      width: auto;
+      top: auto;
+      bottom: calc(var(--dock-h, 180px) + 78px);
+      max-height: calc(100vh - var(--dock-h, 180px) - 120px);
+      transform: translateY(18px) scale(0.92);
+      transform-origin: bottom center;
+    }
+    .sheet-tune.open, .sheet-graph.open { transform: translateY(0) scale(1); }
+  }
+  @media (max-width: 860px) {
+    header { flex-wrap: wrap; }
+    header .modes { width: 100%; justify-content: flex-start; }
+    .dock { grid-template-columns: 1fr; }
+    .dock .transport { flex-direction: row; }
+    .stats { grid-template-columns: 1fr 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo" aria-hidden="true">⚡</div>
+    <div>
+      <h1>ไฟฟ้าและกฎของโอห์ม</h1>
+      <p>สื่อจำลองเชิงโต้ตอบสำหรับมัธยมศึกษาตอนปลาย (ม.4–ม.6)</p>
+    </div>
+  </div>
+  <div class="modes" role="radiogroup" aria-label="เลือกโหมดวงจร">
+    <button type="button" data-mode="ohm" role="radio" aria-checked="true">กฎของโอห์ม<small>V = IR</small></button>
+    <button type="button" data-mode="series" role="radio" aria-checked="false">อนุกรม<small>R₁ แล้วตามด้วย R₂</small></button>
+    <button type="button" data-mode="parallel" role="radio" aria-checked="false">ขนาน<small>R₁ คู่กับ R₂</small></button>
+    <button type="button" data-mode="mixed" role="radio" aria-checked="false">ผสม<small>R₁ + (R₂ ∥ R₃)</small></button>
+  </div>
+  <div class="ideals">อุปกรณ์อุดมคติ · ความต้านทานภายในแหล่งจ่าย = 0 Ω · ความต้านทานสาย = 0 Ω</div>
+</header>
+<pre id="problems" hidden></pre>
+<main class="stage">
+  <div class="canvas-wrap">
+    <canvas id="circuit" aria-label="แผนภาพวงจรไฟฟ้าพร้อมการเคลื่อนที่ของประจุ"></canvas>
+  </div>
+  <div class="dock">
+    <div class="stats">
+      <div class="stat stat-v">
+        <span class="k">แรงดันรวม V<sub>total</sub></span>
+        <div class="row"><b id="statV">12.00</b><span class="u">V</span></div>
+        <span class="sub" id="statVHint"></span>
+      </div>
+      <div class="stat stat-i">
+        <span class="k">กระแสรวม I<sub>total</sub></span>
+        <div class="row"><b id="statI">1.200</b><span class="u">A</span></div>
+        <span class="sub" id="statIHint"></span>
+      </div>
+      <div class="stat stat-r">
+        <span class="k">ความต้านทานรวม R<sub>eq</sub></span>
+        <div class="row"><b id="statR">10.00</b><span class="u">Ω</span></div>
+        <span class="sub" id="statRHint"></span>
+      </div>
+    </div>
+    <div class="formula" id="formula"></div>
+    <div class="transport" aria-label="ตัวควบคุมแอนิเมชัน">
+      <button type="button" id="btnPlay">เริ่ม</button>
+      <button type="button" id="btnPause">หยุดชั่วคราว</button>
+      <button type="button" id="btnReset">ตั้งค่าใหม่</button>
+    </div>
+  </div>
+</main>
+<div class="fab-slot fab-slot-left">
+  <button type="button" class="fab" id="fabTune" aria-expanded="false" aria-controls="sheetTune">ปรับค่า<small id="fabTuneMeta">12 V</small></button>
+</div>
+<div class="fab-slot fab-slot-right">
+  <button type="button" class="fab fab-graph" id="fabGraph" aria-expanded="false" aria-controls="sheetGraph">กราฟ<small>V–I</small></button>
+</div>
+<div class="backdrop" id="backdrop"></div>
+<aside class="sheet sheet-tune" id="sheetTune" role="dialog" aria-label="ปรับค่า">
+  <div class="sheet-head">
+    <h2>ปรับค่า</h2>
+    <button type="button" class="sheet-close" data-close="tune">ปิด</button>
+  </div>
+  <div class="sheet-body">
+    <p class="hint" id="modeHint"></p>
+    <div>
+      <div class="field" id="rowV">
+        <div class="field-top">
+          <label for="vRange">แรงดันรวม V<sub>total</sub></label>
+          <div class="val"><input id="vNum" type="number" min="1" max="30" step="0.5" value="12" aria-label="แรงดันรวม เป็นตัวเลข"> V</div>
+        </div>
+        <input id="vRange" type="range" min="1" max="30" step="0.5" value="12">
+      </div>
+      <div class="field" id="rowR1">
+        <div class="field-top">
+          <label for="r1Range">ความต้านทาน R₁</label>
+          <div class="val"><input id="r1Num" type="number" min="1" max="50" step="1" value="10" aria-label="ความต้านทาน R1"> Ω</div>
+        </div>
+        <input id="r1Range" type="range" min="1" max="50" step="1" value="10">
+      </div>
+      <div class="field" id="rowR2">
+        <div class="field-top">
+          <label for="r2Range">ความต้านทาน R₂</label>
+          <div class="val"><input id="r2Num" type="number" min="1" max="50" step="1" value="20" aria-label="ความต้านทาน R2"> Ω</div>
+        </div>
+        <input id="r2Range" type="range" min="1" max="50" step="1" value="20">
+      </div>
+      <div class="field" id="rowR3">
+        <div class="field-top">
+          <label for="r3Range">ความต้านทาน R₃</label>
+          <div class="val"><input id="r3Num" type="number" min="1" max="50" step="1" value="30" aria-label="ความต้านทาน R3"> Ω</div>
+        </div>
+        <input id="r3Range" type="range" min="1" max="50" step="1" value="30">
+      </div>
+    </div>
+    <div>
+      <h2>ทิศทางการไหล</h2>
+      <div class="flow" role="radiogroup" aria-label="ทิศทางที่แสดงบนวงจร">
+        <button type="button" data-flow="conventional" role="radio" aria-checked="true">กระแสสมมติ<br>(บวก → ลบ)</button>
+        <button type="button" data-flow="electron" role="radio" aria-checked="false">อิเล็กตรอน<br>(ลบ → บวก)</button>
+      </div>
+      <p class="note">จุดบนสายคือประจุที่กำลังเคลื่อนที่ ความเร็วแปรผันตรงกับกระแส I ในสายนั้น ถ้า I เท่ากัน จุดจะเร็วเท่ากัน</p>
+    </div>
+    <div class="assume">
+      แอมมิเตอร์อุดมคติมีความต้านทาน 0 Ω จึงต่ออนุกรมได้โดยไม่ลดกระแส
+      โวลต์มิเตอร์อุดมคติมีกระแสผ่านประมาณ 0 จึงไม่มีประจุเคลื่อนบนสายประของโวลต์มิเตอร์
+      R เป็นสมบัติของตัวต้านทาน ไม่ได้เปลี่ยนตามการเลื่อน V
+    </div>
+  </div>
+</aside>
+<aside class="sheet sheet-graph" id="sheetGraph" role="dialog" aria-label="กราฟและผลการวิเคราะห์">
+  <div class="sheet-head">
+    <h2>กราฟและความเข้าใจ</h2>
+    <button type="button" class="sheet-close" data-close="graph">ปิด</button>
+  </div>
+  <div class="sheet-body">
+    <section class="card graph-card">
+      <h2>กราฟความสัมพันธ์ V–I</h2>
+      <canvas id="graph" aria-label="กราฟแรงดันเทียบกับกระแส"></canvas>
+      <p id="graphNote"></p>
+    </section>
+    <section class="card" id="analysis"></section>
+    <section class="card mis" id="misconception"></section>
+  </div>
+</aside>
+<script>
+(function () {
+  const C = { R1: "#2ee6c7", R2: "#ffc14d", R3: "#c084fc", trunk: "#7dd3fc" };
+  const GEO = { LW: 1000, LH: 620, xB: 96, yT: 150, yB: 500 };
+  const PX_PER_AMP = 300;
+
+  const state = {
+    mode: "ohm",
+    V: 12,
+    R1: 10,
+    R2: 20,
+    R3: 30,
+    flow: "conventional",
+    playing: true
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const circuitCanvas = $("circuit");
+  const graphCanvas = $("graph");
+  let model = null;
+  let particles = [];
+  let physics = null;
+  let lastSig = "";
+  let lastTime = 0;
+
+  function clamp(v, min, max, step) {
+    if (!Number.isFinite(v)) return min;
+    const n = Math.round((v - min) / step) * step + min;
+    const rounded = Math.round(n * 1000) / 1000;
+    return Math.min(max, Math.max(min, rounded));
+  }
+  function fV(n) { return Number(n).toFixed(2); }
+  function fI(n) { return Number(n).toFixed(3); }
+  function fR(n) { return Number(n).toFixed(2); }
+  function fOhm(n) {
+    if (Math.abs(n - Math.round(n)) < 1e-6) return String(Math.round(n));
+    return fR(n);
+  }
+  function fSlope(n) { return n >= 1 ? n.toFixed(3) : n.toFixed(4); }
+
+  function solve(s) {
+    const V = s.V, R1 = s.R1, R2 = s.R2, R3 = s.R3;
+    if (s.mode === "ohm") {
+      const Req = R1;
+      const I = V / Req;
+      return { Req, I, I1: I, I2: 0, I3: 0, V1: V, V2: 0, V3: 0, Vp: V, Rp: Req };
+    }
+    if (s.mode === "series") {
+      const Req = R1 + R2;
+      const I = V / Req;
+      const V1 = I * R1;
+      const V2 = I * R2;
+      return { Req, I, I1: I, I2: I, I3: 0, V1, V2, V3: 0, Vp: 0, Rp: 0 };
+    }
+    if (s.mode === "parallel") {
+      const I1 = V / R1;
+      const I2 = V / R2;
+      const I = I1 + I2;
+      const Req = V / I;
+      return { Req, I, I1, I2, I3: 0, V1: V, V2: V, V3: 0, Vp: V, Rp: Req };
+    }
+    const Rp = (R2 * R3) / (R2 + R3);
+    const Req = R1 + Rp;
+    const I = V / Req;
+    const V1 = I * R1;
+    const Vp = V - V1;
+    const I2 = Vp / R2;
+    const I3 = Vp / R3;
+    return { Req, I, I1: I, I2, I3, V1, V2: Vp, V3: Vp, Vp, Rp };
+  }
+
+  function edge(pts, iKey, next, skipDraw) {
+    const p = pts.map(([x, y]) => ({ x, y }));
+    const seg = [];
+    let length = 0;
+    for (let i = 1; i < p.length; i++) {
+      const L = Math.hypot(p[i].x - p[i - 1].x, p[i].y - p[i - 1].y);
+      seg.push(L);
+      length += L;
+    }
+    return { pts: p, seg, length, iKey, next, prev: [], skipDraw: !!skipDraw, I: 0 };
+  }
+  function link(edges) {
+    edges.forEach((e) => { e.prev = []; });
+    edges.forEach((e) => e.next.forEach((j) => edges[j].prev.push(edges.indexOf(e))));
+    return edges;
+  }
+
+  function loopEdges(xR) {
+    const { xB, yT, yB } = GEO;
+    return link([
+      edge([[xB, yT], [xR, yT]], "I", [1]),
+      edge([[xR, yT], [xR, yB]], "I", [2]),
+      edge([[xR, yB], [xB, yB]], "I", [3]),
+      edge([[xB, yB], [xB, yT]], "I", [0], true)
+    ]);
+  }
+
+  function splitEdges(g, keys) {
+    const xB = GEO.xB;
+    return link([
+      edge([[xB, g.yT], [g.xSplit, g.yT]], keys.trunk, [1, 2]),
+      edge([[g.xSplit, g.yT], [g.xMerge, g.yT]], keys.upper, [5]),
+      edge([[g.xSplit, g.yT], [g.xSplit, g.yL]], keys.lower, [3]),
+      edge([[g.xSplit, g.yL], [g.xMerge, g.yL]], keys.lower, [4]),
+      edge([[g.xMerge, g.yL], [g.xMerge, g.yT]], keys.lower, [5]),
+      edge([[g.xMerge, g.yT], [g.xRet, g.yT], [g.xRet, g.yB], [xB, g.yB]], keys.trunk, [6]),
+      edge([[xB, g.yB], [xB, g.yT]], keys.trunk, [0], true)
+    ]);
+  }
+
+  function resistor(x1, y, x2, key, name, color) {
+    return { x1, y1: y, x2, y2: y, key, name, color };
+  }
+  function ammeter(x, y, iKey, name, color, anchor) {
+    return { x, y, iKey, name, color, anchor: anchor || "n" };
+  }
+  function voltmeter(x, y, vKey, name, x1, y1, x2, y2, anchor) {
+    return { x, y, vKey, name, x1, y1, x2, y2, anchor: anchor || "s" };
+  }
+
+  function chipParts(values) {
+    const total = values.reduce((a, b) => a + b, 0);
+    for (let d = 3; d <= 5; d++) {
+      const parts = values.map((v) => v.toFixed(d));
+      const sum = parts.reduce((a, s) => a + Number(s), 0);
+      if (Math.abs(sum - Number(total.toFixed(d))) < Math.pow(10, -(d + 1))) {
+        return { parts, total: total.toFixed(d) };
+      }
+    }
+    return { parts: values.map((v) => v.toFixed(3)), total: total.toFixed(3) };
+  }
+
+  function build(mode) {
+    const { xB, yT, yB } = GEO;
+    if (mode === "ohm") {
+      const xR = 960;
+      return {
+        edges: loopEdges(xR),
+        resistors: [resistor(430, yT, 710, "R1", "R₁", C.R1)],
+        ammeters: [
+          ammeter(250, yT, "I", "เข้า", C.trunk),
+          ammeter(840, yT, "I", "ออก", C.trunk),
+          ammeter(220, yB, "I", "กลับ", C.trunk)
+        ],
+        voltmeters: [voltmeter(570, 292, "V1", "V₁", 430, yT, 710, yT, "s")],
+        battery: { x: xB, yTop: yT, yBot: yB },
+        badge: { x: 214, y: 390 },
+        insight(p) { return "I เข้า = I ออก = I กลับ = " + fI(p.I) + " A   ·   กระแสไม่ถูกใช้หมดในตัวต้านทาน"; }
+      };
+    }
+    if (mode === "series") {
+      const xR = 970;
+      return {
+        edges: loopEdges(xR),
+        resistors: [
+          resistor(320, yT, 510, "R1", "R₁", C.R1),
+          resistor(700, yT, 900, "R2", "R₂", C.R2)
+        ],
+        ammeters: [
+          ammeter(210, yT, "I", "ก่อน R₁", C.trunk),
+          ammeter(600, yT, "I", "กลาง", C.trunk),
+          ammeter(xR, 390, "I", "หลัง R₂", C.trunk, "w"),
+          ammeter(230, yB, "I", "กลับ", C.trunk)
+        ],
+        voltmeters: [
+          voltmeter(415, 286, "V1", "V₁", 320, yT, 510, yT, "s"),
+          voltmeter(800, 286, "V2", "V₂", 700, yT, 900, yT, "s")
+        ],
+        battery: { x: xB, yTop: yT, yBot: yB },
+        badge: { x: 214, y: 400 },
+        insight(p) { return "I ก่อน = I กลาง = I หลัง = I กลับ = " + fI(p.I) + " A"; }
+      };
+    }
+    const g = mode === "parallel"
+      ? { yT: 150, yL: 324, yB: 500, xSplit: 300, xMerge: 860, xRet: 960 }
+      : { yT: 150, yL: 332, yB: 508, xSplit: 440, xMerge: 900, xRet: 972 };
+    const keys = mode === "parallel"
+      ? { trunk: "I", upper: "I1", lower: "I2" }
+      : { trunk: "I", upper: "I2", lower: "I3" };
+    const meters = [];
+    const resistors = [];
+    const volts = [];
+    if (mode === "parallel") {
+      resistors.push(resistor(520, g.yT, 780, "R1", "R₁", C.R1));
+      resistors.push(resistor(520, g.yL, 780, "R2", "R₂", C.R2));
+      meters.push(ammeter(190, g.yT, "I", "I รวม", C.trunk));
+      meters.push(ammeter(400, g.yT, "I1", "I₁", C.R1));
+      meters.push(ammeter(400, g.yL, "I2", "I₂", C.R2));
+      meters.push(ammeter(214, g.yB, "I", "I รวม", C.trunk));
+      volts.push(voltmeter(650, 232, "V1", "V₁", 520, g.yT, 780, g.yT, "n"));
+      volts.push(voltmeter(650, 412, "V2", "V₂", 520, g.yL, 780, g.yL, "n"));
+    } else {
+      resistors.push(resistor(236, g.yT, 400, "R1", "R₁", C.R1));
+      resistors.push(resistor(640, g.yT, 840, "R2", "R₂", C.R2));
+      resistors.push(resistor(640, g.yL, 840, "R3", "R₃", C.R3));
+      meters.push(ammeter(164, g.yT, "I", "I รวม", C.trunk));
+      meters.push(ammeter(530, g.yT, "I2", "I₂", C.R2));
+      meters.push(ammeter(530, g.yL, "I3", "I₃", C.R3));
+      meters.push(ammeter(214, g.yB, "I", "I รวม", C.trunk));
+      volts.push(voltmeter(318, 236, "V1", "V₁", 236, g.yT, 400, g.yT, "n"));
+      volts.push(voltmeter(740, 236, "V2", "V₂", 640, g.yT, 840, g.yT, "n"));
+      volts.push(voltmeter(740, 420, "V3", "V₃", 640, g.yL, 840, g.yL, "n"));
+    }
+    return {
+      edges: splitEdges(g, keys),
+      resistors,
+      ammeters: meters,
+      voltmeters: volts,
+      battery: { x: xB, yTop: g.yT, yBot: g.yB },
+      badge: { x: 196, y: mode === "parallel" ? 228 : 232 },
+      insight(p) {
+        if (mode === "parallel") {
+          const c = chipParts([p.I1, p.I2]);
+          return "I รวม = I₁ + I₂ = " + c.parts[0] + " + " + c.parts[1] + " = " + c.total + " A";
+        }
+        const c = chipParts([p.I2, p.I3]);
+        return "I ผ่าน R₁ = I₂ + I₃ = " + c.parts[0] + " + " + c.parts[1] + " = " + c.total + " A";
+      }
+    };
+  }
+
+  function pointAt(e, s) {
+    let d = Math.max(0, Math.min(s, e.length));
+    for (let i = 0; i < e.seg.length; i++) {
+      const L = e.seg[i] || 1;
+      if (d <= L || i === e.seg.length - 1) {
+        const t = Math.max(0, Math.min(1, d / L));
+        const a = e.pts[i], b = e.pts[i + 1];
+        return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+      }
+      d -= e.seg[i];
+    }
+    const last = e.pts[e.pts.length - 1];
+    return { x: last.x, y: last.y };
+  }
+
+  function pick(list) {
+    if (!list || !list.length) return null;
+    if (list.length === 1) return list[0];
+    let sum = 0;
+    const w = list.map((i) => {
+      const v = Math.max(model.edges[i].I, 1e-12);
+      sum += v;
+      return v;
+    });
+    let r = Math.random() * sum;
+    for (let k = 0; k < list.length; k++) {
+      r -= w[k];
+      if (r <= 0) return list[k];
+    }
+    return list[list.length - 1];
+  }
+
+  function spawnParticles() {
+    particles = [];
+    const edges = model.edges;
+    const total = edges.reduce((s, e) => s + e.length, 0);
+    const N = 90;
+    for (let i = 0; i < N; i++) {
+      let r = ((i + 0.35) / N) * total;
+      for (let ei = 0; ei < edges.length; ei++) {
+        if (r <= edges[ei].length) {
+          particles.push({ e: ei, s: Math.min(edges[ei].length, Math.max(0, r)) });
+          break;
+        }
+        r -= edges[ei].length;
+      }
+    }
+  }
+
+  function syncCurrents() {
+    for (const e of model.edges) e.I = Math.max(0, physics[e.iKey] || 0);
+  }
+
+  function updateParticles(dt) {
+    const reverse = state.flow === "electron";
+    const edges = model.edges;
+    for (const p of particles) {
+      let dist = Math.max(0, edges[p.e].I) * PX_PER_AMP * dt;
+      let guard = 0;
+      while (dist > 0.05 && guard++ < 48) {
+        const e = edges[p.e];
+        if (!e) break;
+        if (reverse) {
+          if (dist < p.s) {
+            p.s -= dist;
+            dist = 0;
+          } else {
+            dist -= p.s;
+            const nxt = pick(e.prev);
+            if (nxt == null) break;
+            p.e = nxt;
+            p.s = edges[nxt].length;
+          }
+        } else if (dist < e.length - p.s) {
+          p.s += dist;
+          dist = 0;
+        } else {
+          dist -= (e.length - p.s);
+          const nxt = pick(e.next);
+          if (nxt == null) break;
+          p.e = nxt;
+          p.s = 0;
+        }
+      }
+      const cur = edges[p.e];
+      if (cur) p.s = Math.max(0, Math.min(cur.length, p.s));
+    }
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  function prepLetter(canvas, lw, lh) {
+    const ctx = canvas.getContext("2d");
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = canvas.clientWidth || 300;
+    const h = canvas.clientHeight || 200;
+    const bw = Math.max(1, Math.round(w * dpr));
+    const bh = Math.max(1, Math.round(h * dpr));
+    if (canvas.width !== bw || canvas.height !== bh) {
+      canvas.width = bw;
+      canvas.height = bh;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const scale = Math.min(w / lw, h / lh);
+    const ox = (w - lw * scale) / 2;
+    const oy = (h - lh * scale) / 2;
+    ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * ox, dpr * oy);
+    return ctx;
+  }
+  function prepFull(canvas) {
+    const ctx = canvas.getContext("2d");
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = canvas.clientWidth || 300;
+    const h = Math.min(canvas.clientHeight || 230, 480);
+    const bw = Math.max(1, Math.round(w * dpr));
+    const bh = Math.max(1, Math.round(h * dpr));
+    if (canvas.width !== bw || canvas.height !== bh) {
+      canvas.width = bw;
+      canvas.height = bh;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx, w, h };
+  }
+
+  function drawGrid(ctx) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(130, 166, 220, 0.07)";
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= GEO.LW; x += 25) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, GEO.LH);
+      ctx.stroke();
+    }
+    for (let y = 0; y <= GEO.LH; y += 25) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(GEO.LW, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function strokeWires(ctx, edges) {
+    const paths = edges.filter((e) => !e.skipDraw);
+    function strokeAll(width, color) {
+      ctx.save();
+      ctx.lineWidth = width;
+      ctx.strokeStyle = color;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      for (const e of paths) {
+        ctx.beginPath();
+        ctx.moveTo(e.pts[0].x, e.pts[0].y);
+        for (let i = 1; i < e.pts.length; i++) ctx.lineTo(e.pts[i].x, e.pts[i].y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    strokeAll(8, "rgba(90, 170, 255, 0.16)");
+    strokeAll(2.5, "#d2e4ff");
+  }
+
+  function drawJoints(ctx, edges) {
+    const seen = new Set();
+    ctx.save();
+    ctx.fillStyle = "#eef5ff";
+    for (const e of edges) {
+      if (e.skipDraw) continue;
+      for (const p of e.pts) {
+        const k = p.x.toFixed(1) + "," + p.y.toFixed(1);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawResistorBody(ctx, res) {
+    const x1 = res.x1, y1 = res.y1, x2 = res.x2, y2 = res.y2;
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len, uy = dy / len;
+    const px = -uy, py = ux;
+    const amp = 11;
+    ctx.save();
+    ctx.translate(x1, y1);
+    ctx.rotate(Math.atan2(dy, dx));
+    ctx.fillStyle = "#080d18";
+    ctx.fillRect(8, -(amp + 7), len - 16, (amp + 7) * 2);
+    ctx.restore();
+    const lead = 12;
+    const teeth = 7;
+    const step = (len - lead * 2) / teeth;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x1 + ux * lead, y1 + uy * lead);
+    for (let i = 0; i < teeth; i++) {
+      const dir = i % 2 === 0 ? 1 : -1;
+      const mid = lead + step * i + step * 0.5;
+      ctx.lineTo(x1 + ux * mid + px * dir * amp, y1 + uy * mid + py * dir * amp);
+      const end = lead + step * (i + 1);
+      ctx.lineTo(x1 + ux * end, y1 + uy * end);
+    }
+    ctx.lineTo(x2, y2);
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.strokeStyle = res.color;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = "#f4f8ff";
+    for (const [tx, ty] of [[x1, y1], [x2, y2]]) {
+      ctx.beginPath();
+      ctx.arc(tx, ty, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawResistorLabel(ctx, res) {
+    const x = (res.x1 + res.x2) / 2;
+    const y = (res.y1 + res.y2) / 2 - 38;
+    const text = res.name + " = " + fOhm(state[res.key]) + " Ω";
+    ctx.save();
+    ctx.font = '600 14px "Leelawadee UI", Tahoma, sans-serif';
+    const w = ctx.measureText(text).width + 16;
+    const h = 22;
+    roundRect(ctx, x - w / 2, y - h / 2, w, h, 8);
+    ctx.fillStyle = "rgba(8, 13, 24, 0.92)";
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = res.color;
+    ctx.stroke();
+    ctx.fillStyle = "#f4f8ff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, x, y);
+    ctx.restore();
+  }
+
+  function drawGlassCircle(ctx, x, y, color, letter) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, 16, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(8, 14, 26, 0.62)";
+    ctx.fill();
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+    ctx.font = '700 14px "Leelawadee UI", Tahoma, sans-serif';
+    ctx.fillStyle = "#f7fbff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(letter, x, y + 0.5);
+    ctx.restore();
+  }
+
+  function drawTag(ctx, x, y, anchor, caption, value, color) {
+    ctx.save();
+    ctx.font = '600 13px "Leelawadee UI", Tahoma, sans-serif';
+    const vw = ctx.measureText(value).width;
+    ctx.font = '12px "Leelawadee UI", Tahoma, sans-serif';
+    const cw = caption ? ctx.measureText(caption).width : 0;
+    const w = Math.max(vw, cw) + 16;
+    const valueH = 20;
+    const capH = caption ? 15 : 0;
+    const gap = caption ? 2 : 0;
+    const blockH = valueH + capH + gap;
+    const r = 16;
+    const margin = 8;
+    let left, top;
+    if (anchor === "n") { left = x - w / 2; top = y - r - margin - blockH; }
+    else if (anchor === "s") { left = x - w / 2; top = y + r + margin; }
+    else if (anchor === "w") { left = x - r - margin - w; top = y - blockH / 2; }
+    else { left = x + r + margin; top = y - blockH / 2; }
+    let capY, valY;
+    if (anchor === "s") { valY = top; capY = top + valueH + gap; }
+    else { capY = top; valY = top + (caption ? capH + gap : 0); }
+    if (caption) {
+      ctx.font = '12px "Leelawadee UI", Tahoma, sans-serif';
+      ctx.fillStyle = color;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(caption, left + w / 2, capY + capH / 2);
+    }
+    roundRect(ctx, left, valY, w, valueH, 8);
+    ctx.fillStyle = "rgba(7, 12, 22, 0.94)";
+    ctx.fill();
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+    ctx.font = '600 13px "Leelawadee UI", Tahoma, sans-serif';
+    ctx.fillStyle = "#f4f8ff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(value, left + w / 2, valY + valueH / 2);
+    ctx.restore();
+  }
+
+  function drawBattery(ctx, b) {
+    const x = b.x;
+    const mid = (b.yTop + b.yBot) / 2;
+    const rows = [
+      { y: mid - 27, long: true },
+      { y: mid - 14, long: false },
+      { y: mid + 4, long: true },
+      { y: mid + 17, long: false }
+    ];
+    ctx.save();
+    ctx.fillStyle = "#080d18";
+    ctx.fillRect(x - 48, rows[0].y - 8, 96, rows[3].y - rows[0].y + 16);
+    ctx.strokeStyle = "#d5e4ff";
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = "butt";
+    ctx.beginPath();
+    ctx.moveTo(x, b.yTop);
+    ctx.lineTo(x, rows[0].y - 8);
+    ctx.moveTo(x, rows[3].y + 8);
+    ctx.lineTo(x, b.yBot);
+    ctx.stroke();
+    for (const row of rows) {
+      const half = row.long ? 20 : 10;
+      ctx.beginPath();
+      ctx.strokeStyle = row.long ? "#ff9b9b" : "#9dc0ff";
+      ctx.lineWidth = row.long ? 4 : 2.5;
+      ctx.moveTo(x - half, row.y);
+      ctx.lineTo(x + half, row.y);
+      ctx.stroke();
+    }
+    ctx.font = '700 18px "Leelawadee UI", Tahoma, sans-serif';
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#ff9b9b";
+    ctx.fillText("+", x + 26, rows[0].y);
+    ctx.fillStyle = "#9dc0ff";
+    ctx.fillText("−", x + 26, rows[3].y);
+    ctx.restore();
+  }
+
+  function drawBadge(ctx, b) {
+    const text = fV(state.V) + " V";
+    ctx.save();
+    ctx.font = '700 14px "Leelawadee UI", Tahoma, sans-serif';
+    const w = ctx.measureText(text).width + 18;
+    const h = 26;
+    roundRect(ctx, b.x - w / 2, b.y - h / 2, w, h, 8);
+    ctx.fillStyle = "rgba(42, 28, 12, 0.92)";
+    ctx.fill();
+    ctx.strokeStyle = "#ffc14d";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.fillStyle = "#ffe3ad";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, b.x, b.y);
+    ctx.restore();
+  }
+
+  function drawVoltmeters(ctx) {
+    for (const vm of model.voltmeters) {
+      const value = physics[vm.vKey];
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = "rgba(255, 193, 77, 0.8)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(vm.x1, vm.y1);
+      ctx.lineTo(vm.x1, vm.y);
+      ctx.lineTo(vm.x - 16, vm.y);
+      ctx.moveTo(vm.x2, vm.y2);
+      ctx.lineTo(vm.x2, vm.y);
+      ctx.lineTo(vm.x + 16, vm.y);
+      ctx.stroke();
+      ctx.restore();
+      drawGlassCircle(ctx, vm.x, vm.y, "#ffc14d", "V");
+      drawTag(ctx, vm.x, vm.y, vm.anchor, vm.name, fV(value) + " V", "#ffc14d");
+    }
+  }
+
+  function drawChip(ctx, text) {
+    ctx.save();
+    ctx.font = '600 15px "Leelawadee UI", Tahoma, sans-serif';
+    let width = ctx.measureText(text).width + 28;
+    if (width > 940) {
+      ctx.font = '600 13px "Leelawadee UI", Tahoma, sans-serif';
+      width = Math.min(940, ctx.measureText(text).width + 24);
+    }
+    const h = 34;
+    const x = (GEO.LW - width) / 2;
+    const y = 572;
+    roundRect(ctx, x, y, width, h, 10);
+    ctx.fillStyle = "rgba(10, 28, 40, 0.94)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(103, 246, 255, 0.65)";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.fillStyle = "#e7fbff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, GEO.LW / 2, y + h / 2);
+    ctx.restore();
+  }
+
+  function drawParticles(ctx) {
+    const reverse = state.flow === "electron";
+    const color = reverse ? "#ff8ad4" : "#ffe08a";
+    const edges = model.edges;
+    ctx.save();
+    ctx.lineCap = "round";
+    for (const p of particles) {
+      const e = edges[p.e];
+      if (!e) continue;
+      const pos = pointAt(e, p.s);
+      const speed = Math.max(0, e.I) * PX_PER_AMP;
+      const trail = Math.min(24, speed * 0.035);
+      const s2 = reverse ? Math.min(e.length, p.s + trail) : Math.max(0, p.s - trail);
+      const tail = pointAt(e, s2);
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = 0.35;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(tail.x, tail.y);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      const g = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, 7);
+      g.addColorStop(0, "#ffffff");
+      g.addColorStop(0.42, color);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawCircuit() {
+    if (!model || circuitCanvas.clientWidth < 20) return;
+    const ctx = prepLetter(circuitCanvas, GEO.LW, GEO.LH);
+    ctx.fillStyle = "#080d18";
+    ctx.fillRect(0, 0, GEO.LW, GEO.LH);
+    drawGrid(ctx);
+    strokeWires(ctx, model.edges);
+    drawJoints(ctx, model.edges);
+    for (const res of model.resistors) drawResistorBody(ctx, res);
+    drawParticles(ctx);
+    drawBattery(ctx, model.battery);
+    for (const res of model.resistors) drawResistorLabel(ctx, res);
+    for (const m of model.ammeters) {
+      drawGlassCircle(ctx, m.x, m.y, m.color, "A");
+      drawTag(ctx, m.x, m.y, m.anchor, m.name, fI(physics[m.iKey]) + " A", m.color);
+    }
+    drawVoltmeters(ctx);
+    drawBadge(ctx, model.badge);
+    drawChip(ctx, model.insight(physics));
+    if (!state.playing) {
+      ctx.save();
+      ctx.font = '700 14px "Leelawadee UI", Tahoma, sans-serif';
+      const label = "หยุดชั่วคราว";
+      const w = ctx.measureText(label).width + 20;
+      roundRect(ctx, 16, 16, w, 28, 8);
+      ctx.fillStyle = "rgba(8, 13, 24, 0.88)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 193, 77, 0.7)";
+      ctx.stroke();
+      ctx.fillStyle = "#ffe1a8";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, 26, 30);
+      ctx.restore();
+    }
+  }
+
+  function niceAxis(target) {
+    const rough = Math.max(target, 1e-9) / 4;
+    const p = Math.pow(10, Math.floor(Math.log10(rough)));
+    const cands = [1, 2, 2.5, 5, 10].map((s) => s * p);
+    let step = cands[cands.length - 1];
+    for (const c of cands) {
+      if (c * 4 >= target - 1e-12) { step = c; break; }
+    }
+    let max = step;
+    while (max < target - 1e-9) max += step;
+    const ticks = [];
+    for (let v = 0; v <= max + step * 0.01; v += step) ticks.push(Number(v.toPrecision(12)));
+    return { max, ticks, step };
+  }
+  function fTick(v) {
+    if (Math.abs(v) >= 10) return String(Math.round(v));
+    if (Math.abs(v) >= 1) {
+      const r = Math.round(v * 100) / 100;
+      return String(r);
+    }
+    return String(Math.round(v * 1000) / 1000);
+  }
+
+  function drawGraph(now) {
+    const { ctx, w, h } = prepFull(graphCanvas);
+    if (w < 30 || h < 30) return;
+    ctx.fillStyle = "#080d18";
+    ctx.fillRect(0, 0, w, h);
+    const padL = 50, padR = 14, padT = 14, padB = 34;
+    const plotL = padL, plotR = w - padR, plotT = padT, plotB = h - padB;
+    const yAxis = niceAxis(Math.max(30 / physics.Req, physics.I) * 1.08);
+    const xMax = 30;
+    const X = (v) => plotL + (v / xMax) * (plotR - plotL);
+    const Y = (i) => plotB - (i / yAxis.max) * (plotB - plotT);
+
+    ctx.save();
+    ctx.strokeStyle = "rgba(140, 170, 220, 0.16)";
+    ctx.lineWidth = 1;
+    ctx.fillStyle = "#9eacc8";
+    ctx.font = '12px "Leelawadee UI", Tahoma, sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    for (let v = 0; v <= 30; v += 5) {
+      const x = X(v);
+      ctx.beginPath();
+      ctx.moveTo(x, plotT);
+      ctx.lineTo(x, plotB);
+      ctx.stroke();
+      ctx.fillText(String(v), x, plotB + 6);
+    }
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (const t of yAxis.ticks) {
+      const y = Y(t);
+      ctx.beginPath();
+      ctx.moveTo(plotL, y);
+      ctx.lineTo(plotR, y);
+      ctx.stroke();
+      ctx.fillText(fTick(t), plotL - 6, y);
+    }
+    ctx.strokeStyle = "rgba(210, 224, 255, 0.85)";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(plotL, plotB);
+    ctx.lineTo(plotR, plotB);
+    ctx.moveTo(plotL, plotB);
+    ctx.lineTo(plotL, plotT);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(0));
+    ctx.lineTo(X(30), Y(Math.min(yAxis.max, 30 / physics.Req)));
+    ctx.strokeStyle = "rgba(103, 246, 255, 0.28)";
+    ctx.lineWidth = 7;
+    ctx.stroke();
+    ctx.strokeStyle = "#67f6ff";
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+
+    const slopeText = "ความชัน = 1/Req = " + fSlope(1 / physics.Req) + " A/V";
+    ctx.font = '12px "Leelawadee UI", Tahoma, sans-serif';
+    const sw = ctx.measureText(slopeText).width + 12;
+    roundRect(ctx, plotL + 8, plotT + 6, sw, 20, 6);
+    ctx.fillStyle = "rgba(8, 20, 32, 0.88)";
+    ctx.fill();
+    ctx.fillStyle = "#bff7ff";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(slopeText, plotL + 14, plotT + 16);
+
+    const px = X(state.V);
+    const py = Y(physics.I);
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = "rgba(255, 193, 77, 0.55)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(px, plotB);
+    ctx.lineTo(px, py);
+    ctx.lineTo(plotL, py);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const pulse = state.playing ? 4.5 + Math.sin(now / 220) * 1.4 : 5;
+    ctx.beginPath();
+    ctx.fillStyle = "rgba(255, 193, 77, 0.25)";
+    ctx.arc(px, py, pulse + 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.fillStyle = "#ffc14d";
+    ctx.arc(px, py, pulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.fillStyle = "#fff8ea";
+    ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    const label = "(" + fV(state.V) + " V, " + fI(physics.I) + " A)";
+    ctx.font = '12px "Leelawadee UI", Tahoma, sans-serif';
+    const lw = ctx.measureText(label).width;
+    let lx = px + 8;
+    let ly = py - 10;
+    if (lx + lw > plotR) lx = px - 8 - lw;
+    if (ly < plotT + 12) ly = py + 16;
+    ctx.fillStyle = "#ffe3ad";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, lx, ly);
+
+    ctx.fillStyle = "#c5d2ea";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.fillText("แรงดัน V (V)", (plotL + plotR) / 2, h - 2);
+    ctx.save();
+    ctx.translate(14, (plotT + plotB) / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textBaseline = "middle";
+    ctx.fillText("กระแส I (A)", 0, 0);
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function barHtml(parts) {
+    const sum = parts.reduce((s, p) => s + p.v, 0) || 1;
+    const segs = parts.map((p) => {
+      const pct = p.v / sum * 100;
+      return '<div style="width:' + pct + '%;background:' + p.color + '">' + (pct >= 18 ? p.short : "") + "</div>";
+    }).join("");
+    const legend = parts.map((p) => '<span><i style="background:' + p.color + '"></i>' + p.label + "</span>").join("");
+    return '<div class="bar" aria-hidden="true">' + segs + '</div><div class="bar-legend">' + legend + "</div>";
+  }
+
+  function rowHtml(name, color, R, V, I) {
+    const sw = color ? '<i class="swatch" style="background:' + color + '"></i>' : "";
+    return "<tr><td>" + sw + name + "</td><td>" + fR(R) + "</td><td>" + fV(V) + "</td><td>" + fI(I) + "</td></tr>";
+  }
+
+  function renderAnalysis() {
+    const p = physics;
+    const head = "<h2>ค่าวิเคราะห์รายอุปกรณ์</h2><table><thead><tr><th>อุปกรณ์</th><th>R (Ω)</th><th>V (V)</th><th>I (A)</th></tr></thead><tbody>";
+    let body = "";
+    let bars = "";
+    let foot = "";
+    if (state.mode === "ohm") {
+      body = rowHtml("R₁", C.R1, state.R1, p.V1, p.I1);
+      foot = "V₁ = V<sub>total</sub> และกระแสที่ไหลเข้าเท่ากับกระแสที่ไหลออก";
+    } else if (state.mode === "series") {
+      body = rowHtml("R₁", C.R1, state.R1, p.V1, p.I1) + rowHtml("R₂", C.R2, state.R2, p.V2, p.I2);
+      bars = '<p class="block-title">สัดส่วนแรงดันตกคร่อม</p>' + barHtml([
+        { v: p.V1, color: C.R1, short: "V₁", label: "V₁ = " + fV(p.V1) + " V" },
+        { v: p.V2, color: C.R2, short: "V₂", label: "V₂ = " + fV(p.V2) + " V" }
+      ]);
+      foot = "V₁ + V₂ = V<sub>total</sub> และ I เท่ากันทุกตำแหน่ง แม้ R₁ จะไม่เท่ากับ R₂";
+    } else if (state.mode === "parallel") {
+      body = rowHtml("R₁", C.R1, state.R1, p.V1, p.I1) + rowHtml("R₂", C.R2, state.R2, p.V2, p.I2);
+      bars = '<p class="block-title">สัดส่วนกระแสในแต่ละสาขา</p>' + barHtml([
+        { v: p.I1, color: C.R1, short: "I₁", label: "I₁ = " + fI(p.I1) + " A" },
+        { v: p.I2, color: C.R2, short: "I₂", label: "I₂ = " + fI(p.I2) + " A" }
+      ]);
+      foot = "I₁ + I₂ = I<sub>total</sub> และแรงดันตกคร่อมทุกสาขาเท่ากับแรงดันแหล่งจ่าย";
+    } else {
+      body = rowHtml("R₁", C.R1, state.R1, p.V1, p.I1) + rowHtml("R₂", C.R2, state.R2, p.V2, p.I2) + rowHtml("R₃", C.R3, state.R3, p.V3, p.I3);
+      bars = '<p class="block-title">สัดส่วนแรงดัน</p>' + barHtml([
+        { v: p.V1, color: C.R1, short: "V₁", label: "V₁ = " + fV(p.V1) + " V" },
+        { v: p.Vp, color: C.R2, short: "V₂₃", label: "V₂ = V₃ = " + fV(p.Vp) + " V" }
+      ]) + '<p class="block-title">สัดส่วนกระแสในคู่ขนาน</p>' + barHtml([
+        { v: p.I2, color: C.R2, short: "I₂", label: "I₂ = " + fI(p.I2) + " A" },
+        { v: p.I3, color: C.R3, short: "I₃", label: "I₃ = " + fI(p.I3) + " A" }
+      ]);
+      foot = "V₁ + V₂₃ = V<sub>total</sub> และ I ที่ผ่าน R₁ เท่ากับ I₂ + I₃";
+    }
+    const total = '<tr class="total"><td>รวมทั้งวงจร</td><td>' + fR(p.Req) + "</td><td>" + fV(state.V) + "</td><td>" + fI(p.I) + "</td></tr>";
+    $("analysis").innerHTML = head + body + total + "</tbody></table>" + bars + '<p class="foot">' + foot + "</p>";
+  }
+
+  function renderFormula() {
+    const p = physics;
+    const V = state.V, R1 = state.R1, R2 = state.R2, R3 = state.R3;
+    let html = "<h2>สูตรที่ใช้ในโหมดนี้</h2>";
+    const line = (s) => '<p class="eq">' + s + "</p>";
+    if (state.mode === "ohm") {
+      html += line("V = I R");
+      html += line("I = V / R₁ = " + fV(V) + " / " + fR(R1) + " = <b>" + fI(p.I) + " A</b>");
+      html += line("R<sub>eq</sub> = R₁ = <b>" + fR(p.Req) + " Ω</b>");
+      html += line("V / I = " + fR(V / p.I) + " Ω = R₁ แม้จะเลื่อนค่า V");
+    } else if (state.mode === "series") {
+      html += line("R<sub>eq</sub> = R₁ + R₂ = " + fR(R1) + " + " + fR(R2) + " = <b>" + fR(p.Req) + " Ω</b>");
+      html += line("I = V / R<sub>eq</sub> = " + fV(V) + " / " + fR(p.Req) + " = <b>" + fI(p.I) + " A</b>");
+      html += line("V₁ = I R₁ = <b>" + fV(p.V1) + " V</b> · V₂ = I R₂ = <b>" + fV(p.V2) + " V</b>");
+      html += line("V₁ : V₂ = R₁ : R₂ = " + fOhm(R1) + " : " + fOhm(R2));
+      html += line("ตรวจ: V₁ + V₂ = " + fV(p.V1 + p.V2) + " V = V<sub>total</sub>");
+    } else if (state.mode === "parallel") {
+      html += line("1/R<sub>eq</sub> = 1/R₁ + 1/R₂ = " + (1 / R1).toFixed(4) + " + " + (1 / R2).toFixed(4) + " = " + (1 / p.Req).toFixed(4) + " Ω⁻¹");
+      html += line("R<sub>eq</sub> = (R₁ R₂) / (R₁ + R₂) = <b>" + fR(p.Req) + " Ω</b>");
+      html += line("I₁ = V / R₁ = <b>" + fI(p.I1) + " A</b> · I₂ = V / R₂ = <b>" + fI(p.I2) + " A</b>");
+      html += line("I<sub>total</sub> = I₁ + I₂ = <b>" + fI(p.I) + " A</b>");
+      html += line("I₁ : I₂ = R₂ : R₁ = " + fOhm(R2) + " : " + fOhm(R1));
+    } else {
+      html += line("R₂ ∥ R₃ = (R₂ R₃) / (R₂ + R₃) = (" + fOhm(R2) + " × " + fOhm(R3) + ") / (" + fOhm(R2) + " + " + fOhm(R3) + ") = <b>" + fR(p.Rp) + " Ω</b>");
+      html += line("R<sub>eq</sub> = R₁ + (R₂ ∥ R₃) = " + fR(R1) + " + " + fR(p.Rp) + " = <b>" + fR(p.Req) + " Ω</b>");
+      html += line("I = V / R<sub>eq</sub> = <b>" + fI(p.I) + " A</b>  ซึ่งคือกระแสผ่าน R₁");
+      html += line("V₁ = I R₁ = <b>" + fV(p.V1) + " V</b> · V₂ = V₃ = V − V₁ = <b>" + fV(p.Vp) + " V</b>");
+      html += line("I₂ = V₂ / R₂ = <b>" + fI(p.I2) + " A</b> · I₃ = V₃ / R₃ = <b>" + fI(p.I3) + " A</b>");
+      html += line("ตรวจ: I₂ + I₃ = " + fI(p.I2 + p.I3) + " A = I และ V₁ + V₂₃ = " + fV(p.V1 + p.Vp) + " V");
+    }
+    $("formula").innerHTML = html;
+  }
+
+  function renderMis() {
+    const p = physics;
+    const V = state.V, R1 = state.R1, R2 = state.R2;
+    let myth, fact, live, extra = "";
+    if (state.mode === "ohm") {
+      myth = "กระแสถูกตัวต้านทาน “ใช้หมด” และค่า R จะเปลี่ยนเองเมื่อปรับแรงดันหรือกระแส";
+      fact = "ประจุไฟฟ้าไม่หายไประหว่างทาง กระแสที่ไหลเข้าตัวต้านทานจึงเท่ากับกระแสที่ไหลออกเสมอ R เป็นสมบัติของตัวต้านทาน ขึ้นกับวัสดุ พื้นที่หน้าตัด ความยาว และอุณหภูมิ ไม่ได้ถูกกำหนดโดยค่า V หรือ I ที่เลื่อนบนแผงนี้ ถ้าคง R ไว้ กราฟ V–I เป็นเส้นตรงเส้นเดิม ความชันเท่ากับ 1/R";
+      live = "ตอนนี้ I เข้า = I ออก = " + fI(p.I) + " A และ V/I = " + fR(V / p.I) + " Ω ซึ่งเท่ากับ R₁";
+    } else if (state.mode === "series") {
+      myth = "ตัวต้านทานตัวแรกดึงกระแสไปใช้ ตัวถัดไปจึงเหลือกระแสน้อยกว่า";
+      fact = "วงจรอนุกรมมีเส้นทางเดียว กระแสจึงเท่ากันทุกจุด ไม่ว่า R₁ จะเท่ากับ R₂ หรือไม่ สิ่งที่ถูกแบ่งคือแรงดัน ไม่ใช่กระแส ตัวที่ R มากจะมีแรงดันตกคร่อมมากกว่า ตาม V = IR ส่วน R<sub>eq</sub> = R₁ + R₂ มากกว่าตัวต้านทานแต่ละตัว จึงทำให้กระแสรวมน้อยลง";
+      live = "แอมมิเตอร์ก่อน R₁ ระหว่างทาง และหลัง R₂ อ่านค่าเท่ากันที่ " + fI(p.I) + " A ส่วน V₁ + V₂ = " + fV(p.V1 + p.V2) + " V";
+    } else if (state.mode === "parallel") {
+      const alone = V / R1;
+      myth = "ต่อตัวต้านทานเพิ่มเมื่อไร ความต้านทานรวมต้องมากขึ้น และกระแสต้องลดลงเสมอ";
+      fact = "การต่อเพิ่มแบบขนานคือการเปิดเส้นทางใหม่ให้ประจุไหล R<sub>eq</sub> จึงลดลง และเมื่อแรงดันเท่าเดิมกระแสรวมจะเพิ่มขึ้น แรงดันทุกสาขาเท่ากัน กระแสแยกตามสาขาโดยสาขาที่ R น้อยจะมี I มากกว่า และกระแสสายเมนเท่ากับผลบวกของทุกสาขา";
+      live = "R<sub>eq</sub> = " + fR(p.Req) + " Ω ซึ่งน้อยกว่าทั้ง R₁ และ R₂ และ I รวมมากกว่ากรณีมีเพียง R₁";
+      extra = '<div class="compare"><div><b>มีเพียง R₁</b><span>R<sub>eq</sub> = ' + fR(R1) + ' Ω</span><br><span>I = ' + fI(alone) + ' A</span></div><div class="now"><b>ต่อ R₂ ขนานแล้ว</b><span>R<sub>eq</sub> = ' + fR(p.Req) + " Ω</span><br><span>I = " + fI(p.I) + " A</span></div></div>";
+    } else {
+      myth = "กระแสที่ผ่าน R₁ มากกว่า I₂ + I₃ เพราะอยู่ใกล้แหล่งจ่าย หรือคิดว่ากระแสบางส่วนถูกใช้ไปก่อนถึงจุดแยก";
+      fact = "ที่จุดแยกกระแสยังคงครบ I ที่ผ่าน R₁ = I₂ + I₃ และหลังจุดรวมกระแสกลับมาเท่าเดิมอีกครั้ง R₂ กับ R₃ ได้แรงดันเท่ากันเพราะต่อขนาน แรงดันส่วนนี้รวมกับแรงดันตกคร่อม R₁ แล้วเท่ากับแรงดันแหล่งจ่าย R<sub>eq</sub> = R₁ + (R₂R₃)/(R₂+R₃)";
+      live = "I ผ่าน R₁ = " + fI(p.I) + " A และ I₂ + I₃ = " + fI(p.I2 + p.I3) + " A ส่วน V₂ = V₃ = " + fV(p.Vp) + " V";
+    }
+    $("misconception").innerHTML =
+      "<h2>ความเข้าใจคลาดเคลื่อนที่พบบ่อย</h2>" +
+      '<p class="myth"><span>ความเข้าใจคลาดเคลื่อน: </span>' + myth + "</p>" +
+      '<p class="fact"><span>ความจริง: </span>' + fact + "</p>" +
+      '<p class="live"><span>จากแบบจำลองตอนนี้: </span>' + live + "</p>" + extra;
+  }
+
+  function renderReadouts() {
+    const hints = {
+      ohm: "แหล่งจ่ายต่อกับตัวต้านทาน R₁ เพียงตัวเดียว ใช้ศึกษา V = IR โดยตรง",
+      series: "R₁ และ R₂ ต่อเรียงในเส้นทางเดียวกัน กระแสเท่ากัน แรงดันแบ่งกัน",
+      parallel: "R₁ และ R₂ ต่อคร่อมแหล่งจ่าย คนละสาขา แรงดันเท่ากัน กระแสแยกกัน",
+      mixed: "R₁ อนุกรมกับคู่ขนาน R₂ ∥ R₃ รวมพฤติกรรมทั้งการแบ่งแรงดันและการแยกกระแส"
+    };
+    $("modeHint").textContent = hints[state.mode];
+    $("rowR2").hidden = state.mode === "ohm";
+    $("rowR3").hidden = state.mode !== "mixed";
+    document.querySelectorAll(".modes button").forEach((btn) => {
+      btn.setAttribute("aria-checked", btn.dataset.mode === state.mode ? "true" : "false");
+    });
+    document.querySelectorAll(".flow button").forEach((btn) => {
+      btn.setAttribute("aria-checked", btn.dataset.flow === state.flow ? "true" : "false");
+    });
+    $("btnPlay").classList.toggle("primary", !state.playing);
+    $("btnPause").classList.toggle("primary", state.playing);
+    $("vRange").value = String(state.V);
+    $("vNum").value = String(state.V);
+    $("r1Range").value = String(state.R1);
+    $("r1Num").value = String(state.R1);
+    $("r2Range").value = String(state.R2);
+    $("r2Num").value = String(state.R2);
+    $("r3Range").value = String(state.R3);
+    $("r3Num").value = String(state.R3);
+    ["vRange", "r1Range", "r2Range", "r3Range"].forEach((id) => paintSlider($(id)));
+    $("statV").textContent = fV(state.V);
+    $("statI").textContent = fI(physics.I);
+    $("statR").textContent = fR(physics.Req);
+    const vHints = { ohm: "แรงดันตกคร่อม R₁ ทั้งก้อน", series: "V₁ + V₂", parallel: "เท่ากันทุกสาขา", mixed: "V₁ + V₂₃" };
+    const iHints = { ohm: "I = V / R₁", series: "เท่ากันตลอดวงจร", parallel: "I₁ + I₂", mixed: "เท่ากับ I₂ + I₃" };
+    const rHints = { ohm: "เท่ากับ R₁", series: "R₁ + R₂", parallel: "น้อยกว่า R แต่ละตัว", mixed: "R₁ + (R₂ ∥ R₃)" };
+    $("statVHint").textContent = vHints[state.mode];
+    $("statIHint").textContent = iHints[state.mode];
+    $("statRHint").textContent = rHints[state.mode];
+    const slope = 1 / physics.Req;
+    $("graphNote").innerHTML = "ความชันของเส้น = 1/R<sub>eq</sub> = <b>" + fSlope(slope) + "</b> A/V · เลื่อนเฉพาะแรงดัน แล้วจุดสีเหลืองจะเคลื่อนตามเส้นตรงเส้นเดิม เพราะ R ไม่ได้เปลี่ยน · เลื่อนความต้านทานแล้วความชันจะเปลี่ยน";
+    const meta = $("fabTuneMeta");
+    if (meta) {
+      const bits = [fV(state.V) + " V", "R₁ " + fOhm(state.R1)];
+      if (state.mode !== "ohm") bits.push("R₂ " + fOhm(state.R2));
+      if (state.mode === "mixed") bits.push("R₃ " + fOhm(state.R3));
+      meta.textContent = bits.join(" · ");
+    }
+    renderFormula();
+    renderAnalysis();
+    renderMis();
+  }
+
+  function signature() {
+    return [state.mode, state.V, state.R1, state.R2, state.R3, state.flow, state.playing, fI(physics.I), fR(physics.Req)].join("|");
+  }
+
+  function paintSlider(el) {
+    const min = parseFloat(el.min), max = parseFloat(el.max), val = parseFloat(el.value);
+    const pct = ((val - min) / (max - min)) * 100;
+    el.style.background = "linear-gradient(90deg, #3ee0ff " + pct + "%, #243044 " + pct + "%)";
+  }
+
+  function bindPair(rangeId, numId, key, min, max, step) {
+    const range = $(rangeId);
+    const num = $(numId);
+    const apply = (raw, restore) => {
+      const v = parseFloat(raw);
+      if (!Number.isFinite(v)) {
+        if (restore) num.value = String(state[key]);
+        return;
+      }
+      state[key] = clamp(v, min, max, step);
+      range.value = String(state[key]);
+      num.value = String(state[key]);
+      paintSlider(range);
+    };
+    range.addEventListener("input", () => apply(range.value, false));
+    num.addEventListener("change", () => apply(num.value, true));
+    range.addEventListener("wheel", (e) => e.preventDefault(), { passive: false });
+    num.addEventListener("wheel", (e) => e.preventDefault(), { passive: false });
+  }
+
+  function rebuild() {
+    physics = solve(state);
+    model = build(state.mode);
+    syncCurrents();
+    spawnParticles();
+  }
+
+  function reachable(edges, dir) {
+    const seen = new Set([0]);
+    const stack = [0];
+    while (stack.length) {
+      const i = stack.pop();
+      for (const j of edges[i][dir]) {
+        if (!seen.has(j)) { seen.add(j); stack.push(j); }
+      }
+    }
+    return seen.size === edges.length;
+  }
+
+  function selfCheck() {
+    const problems = [];
+    const samples = [
+      { mode: "ohm", V: 12, R1: 10, R2: 20, R3: 30 },
+      { mode: "series", V: 12, R1: 10, R2: 20, R3: 30 },
+      { mode: "parallel", V: 12, R1: 10, R2: 20, R3: 30 },
+      { mode: "mixed", V: 12, R1: 10, R2: 20, R3: 30 },
+      { mode: "mixed", V: 1, R1: 50, R2: 50, R3: 50 },
+      { mode: "parallel", V: 30, R1: 1, R2: 2, R3: 3 },
+      { mode: "series", V: 9.5, R1: 7, R2: 13, R3: 1 }
+    ];
+    for (const s of samples) {
+      const p = solve(s);
+      if (Math.abs(p.I * p.Req - s.V) > 1e-6) problems.push(s.mode + " V=IR");
+      if (s.mode === "ohm" && (Math.abs(p.Req - s.R1) > 1e-9 || Math.abs(p.I - s.V / s.R1) > 1e-9)) problems.push("ohm");
+      if (s.mode === "series") {
+        if (Math.abs(p.Req - (s.R1 + s.R2)) > 1e-9) problems.push("series Req");
+        if (Math.abs(p.V1 + p.V2 - s.V) > 1e-6) problems.push("series V");
+        if (Math.abs(p.I1 - p.I2) > 1e-9) problems.push("series I");
+      }
+      if (s.mode === "parallel") {
+        const req = 1 / (1 / s.R1 + 1 / s.R2);
+        if (Math.abs(p.Req - req) > 1e-6) problems.push("parallel Req");
+        if (Math.abs(p.I1 + p.I2 - p.I) > 1e-6) problems.push("parallel I");
+        if (Math.abs(p.V1 - s.V) > 1e-9 || Math.abs(p.V2 - s.V) > 1e-9) problems.push("parallel V");
+        if (!(p.Req < Math.min(s.R1, s.R2) - 1e-9)) problems.push("parallel Req not smaller");
+        if (!(p.I > s.V / s.R1 + 1e-9)) problems.push("parallel I not larger");
+      }
+      if (s.mode === "mixed") {
+        const rp = (s.R2 * s.R3) / (s.R2 + s.R3);
+        if (Math.abs(p.Req - (s.R1 + rp)) > 1e-6) problems.push("mixed Req");
+        if (Math.abs(p.I2 + p.I3 - p.I) > 1e-6) problems.push("mixed I");
+        if (Math.abs(p.V1 + p.Vp - s.V) > 1e-6) problems.push("mixed V");
+        if (Math.abs(p.V2 - p.V3) > 1e-9) problems.push("mixed equal V");
+      }
+    }
+    const saved = { mode: state.mode, V: state.V, R1: state.R1, R2: state.R2, R3: state.R3, flow: state.flow };
+    try {
+      for (const mode of ["ohm", "series", "parallel", "mixed"]) {
+        state.mode = mode;
+        state.V = 12; state.R1 = 10; state.R2 = 20; state.R3 = 30;
+        physics = solve(state);
+        model = build(mode);
+        if (!reachable(model.edges, "next")) problems.push(mode + " next broken");
+        if (!reachable(model.edges, "prev")) problems.push(mode + " prev broken");
+        syncCurrents();
+        model.edges.forEach((e, i) => {
+          if (e.I <= 0) problems.push(mode + " zero current edge " + i + " " + e.iKey);
+          if (e.length < 1) problems.push(mode + " short " + i);
+        });
+        spawnParticles();
+        for (const flow of ["conventional", "electron"]) {
+          state.flow = flow;
+          for (let n = 0; n < 90; n++) updateParticles(0.05);
+          for (const particle of particles) {
+            if (!Number.isFinite(particle.s) || particle.e < 0 || particle.e >= model.edges.length) {
+              problems.push(mode + " " + flow + " particle");
+              break;
+            }
+          }
+        }
+      }
+    } catch (err) {
+      problems.push(String(err && err.stack || err));
+    }
+    state.mode = saved.mode;
+    state.V = saved.V;
+    state.R1 = saved.R1;
+    state.R2 = saved.R2;
+    state.R3 = saved.R3;
+    state.flow = saved.flow;
+    const box = $("problems");
+    if (problems.length) {
+      box.hidden = false;
+      box.textContent = problems.join("\n");
+    } else {
+      box.hidden = true;
+    }
+  }
+
+  document.querySelectorAll(".modes button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.mode = btn.dataset.mode;
+      rebuild();
+      lastSig = "";
+    });
+  });
+  document.querySelectorAll(".flow button").forEach((btn) => {
+    btn.addEventListener("click", () => { state.flow = btn.dataset.flow; });
+  });
+  $("btnPlay").addEventListener("click", () => { state.playing = true; });
+  $("btnPause").addEventListener("click", () => { state.playing = false; });
+  $("btnReset").addEventListener("click", () => {
+    state.mode = "ohm";
+    state.V = 12;
+    state.R1 = 10;
+    state.R2 = 20;
+    state.R3 = 30;
+    state.flow = "conventional";
+    state.playing = true;
+    rebuild();
+    lastSig = "";
+  });
+  bindPair("vRange", "vNum", "V", 1, 30, 0.5);
+  bindPair("r1Range", "r1Num", "R1", 1, 50, 1);
+  bindPair("r2Range", "r2Num", "R2", 1, 50, 1);
+  bindPair("r3Range", "r3Num", "R3", 1, 50, 1);
+
+  selfCheck();
+  rebuild();
+  renderReadouts();
+  lastSig = signature();
+
+  function setSheet(name) {
+    const tune = $("sheetTune");
+    const graph = $("sheetGraph");
+    const openTune = name === "tune";
+    const openGraph = name === "graph";
+    tune.classList.toggle("open", openTune);
+    graph.classList.toggle("open", openGraph);
+    tune.inert = !openTune;
+    graph.inert = !openGraph;
+    $("fabTune").setAttribute("aria-expanded", openTune ? "true" : "false");
+    $("fabGraph").setAttribute("aria-expanded", openGraph ? "true" : "false");
+    $("backdrop").classList.toggle("show", openTune || openGraph);
+    if (openGraph) requestAnimationFrame(() => drawGraph(performance.now()));
+  }
+  $("fabTune").addEventListener("click", () => setSheet($("sheetTune").classList.contains("open") ? null : "tune"));
+  $("fabGraph").addEventListener("click", () => setSheet($("sheetGraph").classList.contains("open") ? null : "graph"));
+  $("backdrop").addEventListener("click", () => setSheet(null));
+  document.querySelectorAll("[data-close]").forEach((btn) => {
+    btn.addEventListener("click", () => setSheet(null));
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") setSheet(null);
+  });
+  setSheet(null);
+
+  function syncDock() {
+    const dock = document.querySelector(".dock");
+    if (dock) document.documentElement.style.setProperty("--dock-h", dock.offsetHeight + "px");
+  }
+  const ro = new ResizeObserver(() => {
+    syncDock();
+    drawCircuit();
+    drawGraph(performance.now());
+  });
+  ro.observe(circuitCanvas.parentElement);
+  ro.observe(graphCanvas.parentElement);
+  ro.observe(document.querySelector(".dock"));
+  syncDock();
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000 || 0);
+    lastTime = now;
+    if (document.hidden) {
+      requestAnimationFrame(frame);
+      return;
+    }
+    physics = solve(state);
+    if (model) syncCurrents();
+    if (state.playing && model) updateParticles(dt);
+    drawCircuit();
+    drawGraph(now);
+    const sig = signature();
+    if (sig !== lastSig) {
+      renderReadouts();
+      lastSig = sig;
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

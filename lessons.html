@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SciVerse | บทเรียน</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="lessons">
+
+<nav class="nav" id="nav">
+  <a href="index.html" class="logo"><span class="logo-mark">⚛</span>SciVerse</a>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="index.html" data-nav="home">หน้าแรก</a></li>
+    <li><a href="lessons.html" data-nav="lessons">บทเรียน</a></li>
+    <li><a href="simulations.html" data-nav="sims">จำลอง</a></li>
+    <li><a href="lab.html" data-nav="lab">แล็บ</a></li>
+    <li><a href="exam.html" data-nav="exam">แนวข้อสอบ</a></li>
+    <li><a href="media.html" data-nav="media">สื่อ</a></li>
+    <li><a href="developer.html" data-nav="developer">ผู้พัฒนา</a></li>
+  </ul>
+  <a href="exam.html" class="nav-cta">ทำข้อสอบ <span>↗</span></a>
+  <button class="burger" id="burger" aria-label="เมนู"><span></span><span></span><span></span></button>
+</nav>
+
+<header class="page-hero">
+  <div class="hero-bgword">LESSONS</div>
+  <svg class="spark spark-star" viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z"/></svg>
+  <span class="pill-badge">📖 บทเรียน</span>
+  <h1>บทเรียนตามหลักสูตร สสวท.</h1>
+  <p>เนื้อหา · ตัวอย่างทีละขั้น · ทดลองแทนค่า · โจทย์ฝึกทำ</p>
+</header>
+
+<main class="container" id="lessonsMain">
+  <div class="tabs" id="subjectTabs"></div>
+  <div class="lesson-layout">
+    <aside class="lesson-list card" id="lessonList"></aside>
+    <article class="lesson-view card" id="lessonView">
+      <p class="muted">กำลังโหลดบทเรียน...</p>
+    </article>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <a href="index.html" class="logo"><span class="logo-mark">⚛</span>SciVerse</a>
+    <p>เนื้อหาสรุปอ้างอิงตามหลักสูตรรายวิชาเพิ่มเติม สสวท.</p>
+    <div class="footer-links">
+      <a href="https://www.ipst.ac.th" target="_blank" rel="noopener">สสวท.</a>
+      <a href="https://www.scimath.org" target="_blank" rel="noopener">SciMath</a>
+    </div>
+  </div>
+  <p class="copy">© SciVerse</p>
+</footer>
+
+<script src="data.js"></script>
+<script src="physics-curriculum.js"></script>
+<script src="sims.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
